@@ -1,0 +1,61 @@
+# --- Python / environments ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# --- secrets & machine-specific configuration ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.kdbx
+credentials*.json
+secrets*.y*ml
+# Claude Code / MCP local settings (may hold tokens or machine paths)
+.claude/settings.local.json
+.claude/*.local.*
+.mcp.json
+
+# --- local engagement data (never published) ---
+sessions/
+output/
+logs/
+*.log
+scope/*.yaml
+!examples/scope.example.yaml
+
+# --- test artefacts ---
+tests/logs/
+.coverage
+htmlcov/
+
+# --- benchmark material that is local-only ---
+# real interactive-session transcripts/metrics, /context snapshots and
+# engagement integrity reports: personal, machine-specific validation data
+benchmarks/results/real_session_*
+benchmarks/results/*_context_*.txt
+benchmarks/results/step8_integrity_*.json
+benchmarks/results/global_skill_inventory.*
+benchmarks/results/*.jsonl
+# superseded pilot planning + local environment inventory
+benchmarks/pilot/
+# empty scratch dirs
+benchmarks/baseline/
+benchmarks/pentest-mcp/
+
+# --- downloaded reference repositories & archives (read-only inspiration) ---
+integralni-atnezn/
+Archive.zip
+*.zip
+*.tar.gz
+
+# --- editors / OS ---
+.idea/
+.vscode/
+*.swp
+.DS_Store

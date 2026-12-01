@@ -1,0 +1,88 @@
+# Native Claude Code skill registry (architecture Step 5).
+#
+# Maps each thin native skill (.claude/skills/<name>/SKILL.md) onto the EXISTING
+# methodology engine. No methodology content lives here: only ids of methodology
+# skills/trees (authoritative content stays in methodology/), the engagement
+# signals that make a skill relevant, and the tools whose earlier artifacts should
+# be reused before re-scanning. Ids are mode-filtered at runtime, so CTF never
+# loads bug-bounty methodology and vice versa.
+registry_version: 1
+skills:
+  engagement-manager:
+    modes: [ctf, bugbounty]
+    summary: start / resume an engagement, scope, checkpoints, hypotheses
+    signals: [no_engagement, fresh_engagement, resume]
+    methodology: []
+    trees: [tree.initial-recon]
+    artifact_tools: []
+  ctf-investigator:
+    modes: [ctf]
+    summary: CTF workflow driver (recon -> services -> web -> host enumeration)
+    signals: [mode_ctf]
+    methodology: [ctf.initial-recon.port-scan, ctf.initial-recon.findings-tracking, ctf.linux.linux-host-enumeration,
+                  ctf.windows.windows-host-enumeration, ctf.privilege-enumeration.local-privilege-enumeration]
+    trees: [tree.initial-recon]
+    artifact_tools: [scan_quick, scan_tcp, scan_udp, nmap_scan]
+  bugbounty-recon:
+    modes: [bugbounty]
+    summary: scope-first bug-bounty reconnaissance and asset discovery
+    signals: [mode_bugbounty]
+    methodology: [bugbounty.reconnaissance.scope-review, bugbounty.reconnaissance.asset-discovery]
+    trees: [tree.initial-recon]
+    artifact_tools: [subdomain_enum, dns_lookup, dns_resolve, http_probe]
+  network-enumeration:
+    modes: [ctf]
+    summary: read-only SMB/FTP/SSH/SMTP/SNMP/RDP/DNS service enumeration
+    signals: [service_smb, service_ftp, service_ssh, service_smtp, service_snmp, service_rdp, service_dns,
+              no_services]
+    methodology: [ctf.network.smb-enumeration, ctf.network.ftp-enumeration, ctf.network.ssh-enumeration,
+                  ctf.network.smtp-enumeration, ctf.network.snmp-enumeration, ctf.network.rdp-enumeration,
+                  ctf.network.dns-enumeration, ctf.initial-recon.port-scan]
+    trees: [tree.network-services]
+    artifact_tools: [scan_quick, scan_tcp, scan_udp, nmap_scan, smb_enum, ftp_enum, ssh_enum, smtp_enum, snmp_enum,
+                     rdp_enum, dns_lookup, dns_zone_transfer]
+  web-enumeration:
+    modes: [ctf, bugbounty]
+    summary: HTTP surface mapping, directories, vhosts, crawling
+    signals: [service_http, web_endpoints]
+    methodology: [ctf.web.web-surface-mapping, ctf.web.vhost-discovery, bugbounty.web.web-surface-mapping,
+                  bugbounty.web.configuration-review]
+    trees: [tree.web-enumeration]
+    artifact_tools: [http_probe, web_dir_scan, sitemap_build, vhost_enum, nikto_scan, screenshot_capture, ffuf_fuzz]
+  api-security:
+    modes: [ctf, bugbounty]
+    summary: API endpoints, JWTs, authentication and authorization behaviour
+    signals: [api_endpoints, jwt_seen, auth_endpoints]
+    methodology: [bugbounty.api.api-security-review, bugbounty.authentication.authentication-testing,
+                  bugbounty.authorization.authorization-testing, bugbounty.input-validation.input-handling-review,
+                  bugbounty.business-logic.business-logic-review]
+    trees: [tree.api-testing, tree.authentication, tree.authorization]
+    artifact_tools: [jwt_analyze, http_repeat, http_diff, sitemap_build, http_probe]
+  active-directory:
+    modes: [ctf]
+    summary: read-only AD/LDAP/Kerberos enumeration (no spraying, roasting, relay)
+    signals: [service_ldap, service_kerberos, smb_domain]
+    methodology: [ctf.active-directory.ad-read-only-enumeration, ctf.windows.windows-host-enumeration]
+    trees: [tree.active-directory]
+    artifact_tools: [ldap_enum, smb_enum, dns_lookup]
+  finding-validation:
+    modes: [ctf, bugbounty]
+    summary: verify candidate findings with evidence; never auto-confirm
+    signals: [candidate_findings, open_output_flags]
+    methodology: []
+    trees: [tree.vulnerability-verification]
+    artifact_tools: []
+  evidence-management:
+    modes: [ctf, bugbounty]
+    summary: evidence capture, capsules, integrity, artifact hygiene
+    signals: [findings_without_evidence, integrity_issues, open_output_flags]
+    methodology: [ctf.initial-recon.findings-tracking]
+    trees: []
+    artifact_tools: []
+  reporting:
+    modes: [ctf, bugbounty]
+    summary: document verified findings with evidence and reproduction
+    signals: [verified_findings]
+    methodology: [bugbounty.reporting.finding-documentation, ctf.initial-recon.findings-tracking]
+    trees: [tree.finding-documentation]
+    artifact_tools: []

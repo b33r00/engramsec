@@ -1,0 +1,32 @@
+id: tree.active-directory
+name: Active Directory enumeration (read-only)
+modes: [ctf]
+license: {spdx: LicenseRef-pentest-mcp-original}
+sources: [{id: rfc4511}, {id: ms-adts}]
+root: indicators
+nodes:
+  indicators:
+    question: "Does the target look like a directory service?"
+    branches:
+      - when: {ad_indicators: true}
+        why: "LDAP/Kerberos/domain information present — collect directory facts read-only."
+        recommend: [ctf.active-directory.ad-read-only-enumeration]
+        next: rootdse
+    default:
+      why: "No AD indicators — not applicable unless LDAP/Kerberos/SMB domain info appears."
+  rootdse:
+    question: "Has the RootDSE been collected?"
+    branches:
+      - when: {tool_not_ran: ldap_enum}
+        why: "RootDSE gives domain, naming contexts and functional levels anonymously."
+        tool: ldap_enum
+      - when: {tool_ran: ldap_enum}
+        why: "RootDSE collected — review stored results; check SMB signing/null session next."
+        tool: smb_enum
+        next: access
+  access:
+    question: "Is authenticated or anonymous directory read access authorized?"
+    branches:
+      - when: {manual: "directory read access authorized (credentials or anonymous read permitted)"}
+        why: "A bounded, authorized search (ldap_enum authorized_search=true) lists objects with sensitive attributes redacted."
+        tool: ldap_enum

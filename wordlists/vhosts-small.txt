@@ -1,0 +1,21 @@
+# Minimal bundled vhost wordlist (prefixes, combined with the base domain).
+www
+dev
+staging
+stage
+test
+admin
+api
+internal
+intranet
+portal
+mail
+beta
+app
+backend
+vpn
+git
+jenkins
+monitor
+grafana
+docs

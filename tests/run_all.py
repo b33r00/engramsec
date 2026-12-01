@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Run every regression suite (each is a standalone script) and print a total.
+
+    .venv/bin/python tests/run_all.py
+"""
+from __future__ import annotations
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SUITES = ["test_local_first.py", "test_p4_evidence.py", "test_p5_replay.py", "test_p5_trace.py",
+          "test_phase3_dns.py", "test_regression_tools.py", "test_p6_web.py", "test_p6_closeout.py",
+          "test_p7_services.py", "test_p8_methodology.py", "test_scope.py",
+          "test_engagement_state.py", "test_metrics.py",
+          "test_artifact_index.py", "test_native_skills.py",
+          "test_evidence_integrity.py", "test_evidence_field_collisions.py",
+          "test_step8_stabilization.py"]
+
+
+def _real_sessions_snapshot() -> dict:
+    """(size, mtime_ns) of every file under the real sessions/ dir."""
+    root = HERE.parent / "sessions"
+    out = {}
+    for p in root.rglob("*"):
+        if p.is_file() and p.name != "_shell_sessions.json":
+            st = p.stat()
+            out[str(p.relative_to(root))] = (st.st_size, st.st_mtime_ns)
+    return out
+
+
+def main() -> int:
+    import os
+    import tempfile
+    # every suite gets a throwaway session store: no suite may ever read or
+    # write a real engagement under sessions/ (Step 8 isolation fix)
+    env = {**os.environ, "PENTEST_MCP_SESSIONS_DIR": tempfile.mkdtemp(prefix="runall-sessions-")}
+    env.pop("PENTEST_MCP_ENGAGEMENT", None)
+    before = _real_sessions_snapshot()
+    tot = {"PASS": 0, "FAIL": 0, "SKIP": 0}
+    failed = []
+    for s in SUITES:
+        r = subprocess.run([sys.executable, str(HERE / s)], capture_output=True, text=True, timeout=2400, env=env)
+        line = next((ln for ln in r.stdout.splitlines() if ln.startswith("PASS=")), "PASS=0 FAIL=1")
+        nums = dict(re.findall(r"(PASS|FAIL|SKIP)=(\d+)", line))
+        for k in tot:
+            tot[k] += int(nums.get(k, 0))
+        if r.returncode != 0 or int(nums.get("FAIL", 0)):
+            failed.append(s)
+            logdir = HERE / "logs"
+            logdir.mkdir(exist_ok=True)
+            (logdir / f"{s}.log").write_text(r.stdout + "\n--- stderr ---\n" + r.stderr)
+        print(f"{s:28s} {line}")
+    after = _real_sessions_snapshot()
+    touched = sorted(k for k in set(before) | set(after) if before.get(k) != after.get(k))
+    if touched:
+        failed.append("REAL sessions/ modified by the test run: " + ", ".join(touched[:10]))
+    print("-" * 60)
+    print(f"real sessions/ untouched: {not touched}")
+    print(f"TOTAL  PASS={tot['PASS']}  FAIL={tot['FAIL']}  SKIP={tot['SKIP']}")
+    if failed:
+        print("FAILED SUITES:", ", ".join(failed))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

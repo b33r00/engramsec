@@ -1,0 +1,9 @@
+{
+  "measured_at": "2026-12-01",
+  "what": "Context-relevant sizes BEFORE architecture Step 5 (native skills + MCP metadata reduction). Bytes measured from the served MCP tool list (description + compact JSON input schema) and the filesystem.",
+  "claude_code_version": "2.1.333",
+  "mcp_tool_metadata": {"tools": 92, "description_bytes": 20218, "schema_bytes": 39329, "total_bytes": 59547},
+  "claude_md_bytes": 0,
+  "native_skills": 0,
+  "methodology": {"skill_md_files": 25, "skill_md_bytes": 66827, "reference_files": 4, "reference_bytes": 5921, "trees": 9}
+}

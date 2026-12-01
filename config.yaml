@@ -1,0 +1,36 @@
+# ctf-recon defaults. Overridden by env (CTF_RECON_*) and CLI flags / MCP args.
+#
+# mode:
+#   ctf        aggressive, no scope enforcement, intrusive enum allowed,
+#              flag extraction on. (default)
+#   bugbounty  scope enforced (empty scope = everything denied), intrusive
+#              enum denied, enumeration only, optional rate limiting.
+
+mode: ctf
+
+# Allowed targets for bugbounty mode: CIDRs and/or hostnames. Ignored in CTF
+# mode. A leading "*." or bare domain also matches subdomains.
+# scope:
+#   - 10.10.14.0/24
+#   - example.com
+#   - "*.example.com"
+scope: []
+
+# Where run artifacts / reports are written.
+output_dir: output
+
+# Concurrency hint passed to tools that accept one (ffuf -t, etc.).
+threads: 50
+
+# Requests/sec politeness cap for bugbounty mode (null = unlimited / CTF).
+rate_limit: null
+
+# Run flag extraction on tool output. null = on in ctf mode, off in bugbounty.
+extract_flags: null
+
+# Flag formats to extract from tool output. Add per-CTF custom formats here.
+flag_patterns:
+  - 'flag\{[^}\r\n]{1,256}\}'
+  - 'FLAG\{[^}\r\n]{1,256}\}'
+  - 'HTB\{[^}\r\n]{1,256}\}'
+  - 'THM\{[^}\r\n]{1,256}\}'

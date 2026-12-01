@@ -1,0 +1,232 @@
+# Generated index — edit skills' frontmatter and regenerate, or edit carefully by hand.
+catalog_version: 1.0.0
+updated: '2026-11-30'
+description: Level-1 index of the pentest-mcp methodology. Skills are loaded on demand (methodology_show); recommendations
+  come from methodology_next. CTF and bug-bounty skills are separate.
+source_registry:
+  owasp-wstg:
+    title: OWASP Web Security Testing Guide
+    current: '4.2'
+    license: CC-BY-SA-4.0
+    url: https://owasp.org/www-project-web-security-testing-guide/
+  owasp-api-top10:
+    title: OWASP API Security Top 10
+    current: '2023'
+    license: CC-BY-SA-4.0
+    url: https://owasp.org/API-Security/
+  owasp-asvs:
+    title: OWASP Application Security Verification Standard
+    current: 4.0.3
+    license: CC-BY-SA-4.0
+    url: https://owasp.org/www-project-application-security-verification-standard/
+    note: ASVS 5.0 chapter mapping not yet performed; skills cite 4.0.3 chapters.
+  nist-sp-800-115:
+    title: NIST SP 800-115
+    current: '2008'
+    license: US Government work
+    url: https://csrc.nist.gov/pubs/sp/800/115/final
+  first-cvss:
+    title: FIRST CVSS
+    current: '4.0'
+    url: https://www.first.org/cvss/
+skills:
+- id: bugbounty.api.api-security-review
+  path: bugbounty/api/api-security-review
+  category: api
+  modes:
+  - bugbounty
+  name: API security review (OWASP API Top 10)
+- id: bugbounty.authentication.authentication-testing
+  path: bugbounty/authentication/authentication-testing
+  category: authentication
+  modes:
+  - bugbounty
+  name: Authentication testing checklist
+- id: bugbounty.authorization.authorization-testing
+  path: bugbounty/authorization/authorization-testing
+  category: authorization
+  modes:
+  - bugbounty
+  name: Authorization testing checklist (IDOR/BOLA/BFLA)
+- id: bugbounty.business-logic.business-logic-review
+  path: bugbounty/business-logic/business-logic-review
+  category: business-logic
+  modes:
+  - bugbounty
+  name: Business logic review
+- id: bugbounty.input-validation.input-handling-review
+  path: bugbounty/input-validation/input-handling-review
+  category: input-validation
+  modes:
+  - bugbounty
+  name: Input handling review
+- id: bugbounty.reconnaissance.asset-discovery
+  path: bugbounty/reconnaissance/asset-discovery
+  category: reconnaissance
+  modes:
+  - bugbounty
+  name: In-scope asset discovery
+- id: bugbounty.reconnaissance.scope-review
+  path: bugbounty/reconnaissance/scope-review
+  category: reconnaissance
+  modes:
+  - bugbounty
+  name: Program scope and rules review
+- id: bugbounty.reporting.finding-documentation
+  path: bugbounty/reporting/finding-documentation
+  category: reporting
+  modes:
+  - bugbounty
+  name: Finding verification and report documentation
+- id: bugbounty.web.configuration-review
+  path: bugbounty/web/configuration-review
+  category: web
+  modes:
+  - bugbounty
+  name: Web configuration and deployment review
+- id: bugbounty.web.web-surface-mapping
+  path: bugbounty/web/web-surface-mapping
+  category: web
+  modes:
+  - bugbounty
+  name: Web application mapping
+- id: ctf.active-directory.ad-read-only-enumeration
+  path: ctf/active-directory/ad-read-only-enumeration
+  category: active-directory
+  modes:
+  - ctf
+  name: Active Directory read-only enumeration
+- id: ctf.initial-recon.findings-tracking
+  path: ctf/initial-recon/findings-tracking
+  category: initial-recon
+  modes:
+  - ctf
+  name: Finding verification and tracking (CTF)
+- id: ctf.initial-recon.port-scan
+  path: ctf/initial-recon/port-scan
+  category: initial-recon
+  modes:
+  - ctf
+  name: Initial port and service discovery
+- id: ctf.linux.linux-host-enumeration
+  path: ctf/linux/linux-host-enumeration
+  category: linux
+  modes:
+  - ctf
+  name: Linux host enumeration
+- id: ctf.network.dns-enumeration
+  path: ctf/network/dns-enumeration
+  category: network
+  modes:
+  - ctf
+  name: DNS enumeration
+- id: ctf.network.ftp-enumeration
+  path: ctf/network/ftp-enumeration
+  category: network
+  modes:
+  - ctf
+  name: FTP enumeration
+- id: ctf.network.rdp-enumeration
+  path: ctf/network/rdp-enumeration
+  category: network
+  modes:
+  - ctf
+  name: RDP enumeration
+- id: ctf.network.smb-enumeration
+  path: ctf/network/smb-enumeration
+  category: network
+  modes:
+  - ctf
+  name: SMB enumeration (read-only)
+- id: ctf.network.smtp-enumeration
+  path: ctf/network/smtp-enumeration
+  category: network
+  modes:
+  - ctf
+  name: SMTP enumeration
+- id: ctf.network.snmp-enumeration
+  path: ctf/network/snmp-enumeration
+  category: network
+  modes:
+  - ctf
+  name: SNMP enumeration (supplied community only)
+- id: ctf.network.ssh-enumeration
+  path: ctf/network/ssh-enumeration
+  category: network
+  modes:
+  - ctf
+  name: SSH enumeration
+- id: ctf.privilege-enumeration.local-privilege-enumeration
+  path: ctf/privilege-enumeration/local-privilege-enumeration
+  category: privilege-enumeration
+  modes:
+  - ctf
+  name: Local privilege configuration enumeration
+- id: ctf.web.vhost-discovery
+  path: ctf/web/vhost-discovery
+  category: web
+  modes:
+  - ctf
+  name: Virtual host discovery
+- id: ctf.web.web-surface-mapping
+  path: ctf/web/web-surface-mapping
+  category: web
+  modes:
+  - ctf
+  name: Web technology and surface mapping (CTF)
+- id: ctf.windows.windows-host-enumeration
+  path: ctf/windows/windows-host-enumeration
+  category: windows
+  modes:
+  - ctf
+  name: Windows host enumeration
+trees:
+- id: tree.initial-recon
+  name: Initial reconnaissance
+  modes:
+  - ctf
+  - bugbounty
+  path: trees/initial-recon.yaml
+- id: tree.network-services
+  name: Network services
+  modes:
+  - ctf
+  path: trees/network-services.yaml
+- id: tree.web-enumeration
+  name: Web enumeration
+  modes:
+  - ctf
+  - bugbounty
+  path: trees/web-enumeration.yaml
+- id: tree.authentication
+  name: Authentication
+  modes:
+  - bugbounty
+  path: trees/authentication.yaml
+- id: tree.authorization
+  name: Authorization
+  modes:
+  - bugbounty
+  path: trees/authorization.yaml
+- id: tree.api-testing
+  name: API testing
+  modes:
+  - bugbounty
+  path: trees/api-testing.yaml
+- id: tree.active-directory
+  name: Active Directory enumeration
+  modes:
+  - ctf
+  path: trees/active-directory.yaml
+- id: tree.vulnerability-verification
+  name: Vulnerability verification
+  modes:
+  - ctf
+  - bugbounty
+  path: trees/vulnerability-verification.yaml
+- id: tree.finding-documentation
+  name: Finding documentation
+  modes:
+  - ctf
+  - bugbounty
+  path: trees/finding-documentation.yaml

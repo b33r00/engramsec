@@ -1,0 +1,27 @@
+id: tree.authorization
+name: Authorization
+modes: [bugbounty]
+license: {spdx: CC-BY-SA-4.0, attribution: "References OWASP WSTG v4.2 ATHZ IDs and API Security Top 10 2023 (c) OWASP Foundation. Wording original."}
+sources: [{id: owasp-wstg, version: "4.2", sections: [WSTG-ATHZ]}, {id: owasp-api-top10, version: "2023", sections: [API1, API3, API5]}]
+root: targets
+nodes:
+  targets:
+    question: "Are there authorization-relevant endpoints?"
+    branches:
+      - when: {endpoint: idor}
+        why: "Endpoints carry object identifiers — cross-account access must be checked (WSTG-ATHZ-04, API1)."
+        recommend: [bugbounty.authorization.authorization-testing]
+        next: accounts
+      - when: {endpoint: admin}
+        why: "Administrative routes exist — function-level authorization applies (WSTG-ATHZ-03, API5)."
+        recommend: [bugbounty.authorization.authorization-testing]
+        next: accounts
+    default:
+      why: "No ID-bearing or admin endpoints recorded yet — map the application first."
+      recommend: [bugbounty.web.web-surface-mapping]
+  accounts:
+    question: "Are two authorized test accounts available?"
+    branches:
+      - when: {manual: "two program-permitted test accounts with different roles/tenants"}
+        why: "Differential testing needs your own accounts; without them only unauthenticated access can be compared."
+        tool: http_diff

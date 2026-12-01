@@ -1,0 +1,47 @@
+id: tree.network-services
+name: Network services
+modes: [ctf]
+license: {spdx: LicenseRef-pentest-mcp-original}
+sources: [{id: nist-sp-800-115, sections: ["4.4 Network Port and Service Identification"]}]
+root: services
+nodes:
+  services:
+    question: "Which network services are open on in-scope hosts?"
+    branches:
+      - when: {service: smb}
+        why: "SMB can expose shares, null sessions and signing weaknesses; read-only enumeration is high-yield."
+        recommend: [ctf.network.smb-enumeration]
+        next: smb
+      - when: {service: ftp}
+        why: "FTP may allow anonymous access and often discloses its version in the banner."
+        recommend: [ctf.network.ftp-enumeration]
+      - when: {service: ssh}
+        why: "SSH reveals version, algorithms and allowed auth methods without credentials."
+        recommend: [ctf.network.ssh-enumeration]
+      - when: {service: smtp}
+        why: "SMTP capabilities show TLS and AUTH configuration and often the mail software version."
+        recommend: [ctf.network.smtp-enumeration]
+      - when: {service: snmp}
+        why: "SNMP with an authorized community yields system and interface inventory."
+        recommend: [ctf.network.snmp-enumeration]
+      - when: {service: rdp}
+        why: "RDP shows NLA requirements and certificate hostnames."
+        recommend: [ctf.network.rdp-enumeration]
+      - when: {any: [{service: domain}, {port: {port: 53}}]}
+        why: "A DNS server on the target can reveal its domain and hostnames (AXFR test)."
+        recommend: [ctf.network.dns-enumeration]
+      - when: {ad_indicators: true}
+        why: "LDAP/Kerberos indicate a directory service."
+        recommend: [ctf.active-directory.ad-read-only-enumeration]
+    default:
+      why: "No known service types matched — check service_inventory for unusual services and banners."
+  smb:
+    question: "What did SMB enumeration show?"
+    branches:
+      - when: {findings: {tool: smb_enum, title_contains: "readable", min: 1}}
+        why: "Readable shares exist — review the stored listings (artifact_read) before anything else."
+        recommend: [ctf.initial-recon.findings-tracking]
+        tool: artifact_read
+      - when: {findings: {tool: smb_enum, title_contains: "null-session", min: 1}}
+        why: "Null sessions expose domain information — continue with read-only directory enumeration."
+        recommend: [ctf.active-directory.ad-read-only-enumeration]

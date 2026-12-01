@@ -1,0 +1,832 @@
+{
+  "generated": "2026-12-01T12:46:10",
+  "model_calls": 0,
+  "bytes_per_token_estimate": 4,
+  "token_note": "All *_estimated_tokens are ESTIMATES (bytes/4). Bytes are measured.",
+  "labs": {
+    "web": "http://127.0.0.1:46303",
+    "service_ports": {
+      "ftp": 36757,
+      "smtp": 33661,
+      "ldap": 35761,
+      "rdp_nla": 45777,
+      "rdp_legacy": 35577,
+      "ftp_offscope": 41253,
+      "ssh": 53067,
+      "snmp": 34652,
+      "smb": 36379
+    },
+    "service_available": {
+      "ftp": true,
+      "smtp": true,
+      "ldap": true,
+      "rdp_nla": true,
+      "rdp_legacy": true,
+      "ftp_offscope": true,
+      "ssh": true,
+      "snmp": true,
+      "smb": true
+    }
+  },
+  "scenarios": [
+    {
+      "scenario": "A_ctf_service_recon",
+      "naive": {
+        "parts": {
+          "all_skills": 20712,
+          "all_methodology": 106445,
+          "full_raw_scanner_output": 57412,
+          "repeated_scan_output": 0,
+          "full_execution_history": 30514
+        },
+        "naive_total_bytes": 215083,
+        "naive_estimated_tokens": 53771,
+        "artifacts_read_full": 28
+      },
+      "optimized": {
+        "parts": {
+          "orientation": 2301,
+          "skill": 3334,
+          "methodology": 3809,
+          "tool_response": 27044,
+          "inventory": 3476,
+          "artifact_search": 2923,
+          "artifact_read": 987,
+          "record": 1334,
+          "tool_response_repeat": 3592
+        },
+        "optimized_total_bytes": 48800,
+        "optimized_estimated_tokens": 12200
+      },
+      "savings": {
+        "bytes": 166283,
+        "pct": 77.3,
+        "estimated_tokens_saved": 41571
+      },
+      "artifacts": {
+        "stored_raw_files": 28,
+        "stored_raw_bytes": 57412,
+        "searched_calls": 1,
+        "search_hits": 1,
+        "read_calls_optimized": 1,
+        "optimized_unnecessary_reads": 0,
+        "relevant_raw_files": 3,
+        "naive_reads": 28,
+        "naive_unnecessary_reads": 25,
+        "bytes_returned_by_artifact_reads": 987
+      },
+      "skills": {
+        "loaded": [
+          "network-enumeration"
+        ],
+        "loaded_bytes_via_mcp": 3334,
+        "all_skills_bytes": 20712,
+        "skills_available": 10
+      },
+      "methodology": {
+        "ids_loaded": [
+          "ctf.initial-recon.port-scan"
+        ],
+        "loaded_bytes": 3809,
+        "all_methodology_bytes": 106445
+      },
+      "tool_schemas": {
+        "used": [
+          "artifact_read",
+          "artifact_search",
+          "checkpoint_create",
+          "engagement_resume",
+          "finding_add",
+          "ftp_enum",
+          "ldap_enum",
+          "methodology_show",
+          "rdp_enum",
+          "service_inventory",
+          "session_start",
+          "skill_context",
+          "skill_suggest",
+          "smb_enum",
+          "smtp_enum",
+          "snmp_enum",
+          "ssh_enum"
+        ],
+        "used_bytes": 10906,
+        "all_bytes": 41201,
+        "all_count": 89
+      },
+      "reuse": {
+        "repeat_request_served_from_cache": true,
+        "repeat_detail": null,
+        "lab_requests": null,
+        "duplicate_scans_avoided": 1,
+        "scan_cache_hit_rate_pct": 11.1
+      },
+      "step3_metrics": {
+        "measured_bytes": {
+          "stored_total": 2792064,
+          "stored_evidence_raw": 57412,
+          "returned_via_mcp": 48800,
+          "artifact_bytes_read_from_disk": 2588,
+          "artifact_bytes_returned": 704,
+          "methodology_loaded": 2673,
+          "last_checkpoint": 3946,
+          "last_resume_md": 2966,
+          "last_resume_response": 1293
+        },
+        "estimated_tokens": {
+          "returned_via_mcp": 12200,
+          "methodology_loaded": 668,
+          "resume_context": 323,
+          "note": "estimated_* token figures use a ~4 bytes/token heuristic; they are estimates, not authoritative token counts"
+        },
+        "efficiency": {
+          "stored_vs_returned_ratio": 57.21,
+          "estimated_context_savings_bytes": 56708,
+          "estimated_context_savings_tokens": 14177,
+          "savings_basis": "raw evidence bytes kept on disk minus artifact bytes actually returned (an ESTIMATE of what full-output responses would have added to context)",
+          "artifact_reuse_pct": 0.0,
+          "artifact_coverage_pct": 3.6,
+          "duplicate_scans_avoided": 1,
+          "scan_cache_hit_rate_pct": 11.1,
+          "avg_mcp_response_bytes": 2568,
+          "skill_loading_overhead_bytes": 2673,
+          "resume_context_bytes": 1293
+        },
+        "checkpoint": {
+          "writes": 5,
+          "last_bytes": 3946,
+          "last_md_bytes": 2966,
+          "max_bytes": 3946
+        },
+        "resume": {
+          "count": 1,
+          "last_bytes": 1293,
+          "max_bytes": 1293
+        },
+        "artifacts": {
+          "stored": 28,
+          "reads": 1,
+          "distinct_read": 1,
+          "full_raw_retrievals": 0,
+          "searches": 1,
+          "index_cache": {
+            "hits": 61,
+            "misses": 82
+          }
+        }
+      }
+    },
+    {
+      "scenario": "B_web_enum_followup",
+      "naive": {
+        "parts": {
+          "all_skills": 20712,
+          "all_methodology": 106445,
+          "full_raw_scanner_output": 68999,
+          "repeated_scan_output": 68999,
+          "full_execution_history": 16894
+        },
+        "naive_total_bytes": 282049,
+        "naive_estimated_tokens": 70512,
+        "artifacts_read_full": 26
+      },
+      "optimized": {
+        "parts": {
+          "orientation": 2301,
+          "skill": 2773,
+          "methodology": 3951,
+          "tool_response": 14151,
+          "inventory": 201,
+          "artifact_search": 2998,
+          "artifact_read": 984,
+          "tool_response_repeat": 13260,
+          "record": 1304
+        },
+        "optimized_total_bytes": 41923,
+        "optimized_estimated_tokens": 10481
+      },
+      "savings": {
+        "bytes": 240126,
+        "pct": 85.1,
+        "estimated_tokens_saved": 60032
+      },
+      "artifacts": {
+        "stored_raw_files": 26,
+        "stored_raw_bytes": 68999,
+        "searched_calls": 1,
+        "search_hits": 1,
+        "read_calls_optimized": 1,
+        "optimized_unnecessary_reads": 0,
+        "relevant_raw_files": 6,
+        "naive_reads": 26,
+        "naive_unnecessary_reads": 20,
+        "bytes_returned_by_artifact_reads": 984
+      },
+      "skills": {
+        "loaded": [
+          "web-enumeration"
+        ],
+        "loaded_bytes_via_mcp": 2773,
+        "all_skills_bytes": 20712,
+        "skills_available": 10
+      },
+      "methodology": {
+        "ids_loaded": [
+          "ctf.web.web-surface-mapping"
+        ],
+        "loaded_bytes": 3951,
+        "all_methodology_bytes": 106445
+      },
+      "tool_schemas": {
+        "used": [
+          "artifact_read",
+          "artifact_search",
+          "checkpoint_create",
+          "endpoint_inventory",
+          "engagement_resume",
+          "finding_add",
+          "http_probe",
+          "methodology_show",
+          "session_start",
+          "sitemap_build",
+          "skill_context",
+          "skill_suggest",
+          "vhost_enum",
+          "web_dir_scan"
+        ],
+        "used_bytes": 8669,
+        "all_bytes": 41201,
+        "all_count": 89
+      },
+      "reuse": {
+        "repeat_request_served_from_cache": true,
+        "repeat_detail": {
+          "web_dir_scan": {
+            "cached": true,
+            "lab_requests": 0
+          },
+          "sitemap_build": {
+            "cached": true
+          },
+          "vhost_enum": {
+            "cached": true
+          },
+          "requests_by_sitemap_and_vhost_repeats": 0
+        },
+        "lab_requests": {
+          "first_pass": 194,
+          "followup_including_repeats": 0
+        },
+        "duplicate_scans_avoided": 3,
+        "scan_cache_hit_rate_pct": 50.0
+      },
+      "step3_metrics": {
+        "measured_bytes": {
+          "stored_total": 4262355,
+          "stored_evidence_raw": 68999,
+          "returned_via_mcp": 41923,
+          "artifact_bytes_read_from_disk": 4744,
+          "artifact_bytes_returned": 701,
+          "methodology_loaded": 2713,
+          "last_checkpoint": 2638,
+          "last_resume_md": 2045,
+          "last_resume_response": 1293
+        },
+        "estimated_tokens": {
+          "returned_via_mcp": 10481,
+          "methodology_loaded": 678,
+          "resume_context": 323,
+          "note": "estimated_* token figures use a ~4 bytes/token heuristic; they are estimates, not authoritative token counts"
+        },
+        "efficiency": {
+          "stored_vs_returned_ratio": 101.67,
+          "estimated_context_savings_bytes": 68298,
+          "estimated_context_savings_tokens": 17074,
+          "savings_basis": "raw evidence bytes kept on disk minus artifact bytes actually returned (an ESTIMATE of what full-output responses would have added to context)",
+          "artifact_reuse_pct": 0.0,
+          "artifact_coverage_pct": 3.8,
+          "duplicate_scans_avoided": 3,
+          "scan_cache_hit_rate_pct": 50.0,
+          "avg_mcp_response_bytes": 2466,
+          "skill_loading_overhead_bytes": 2713,
+          "resume_context_bytes": 1293
+        },
+        "checkpoint": {
+          "writes": 4,
+          "last_bytes": 2638,
+          "last_md_bytes": 2045,
+          "max_bytes": 2638
+        },
+        "resume": {
+          "count": 1,
+          "last_bytes": 1293,
+          "max_bytes": 1293
+        },
+        "artifacts": {
+          "stored": 26,
+          "reads": 1,
+          "distinct_read": 1,
+          "full_raw_retrievals": 0,
+          "searches": 1,
+          "index_cache": {
+            "hits": 41,
+            "misses": 52
+          }
+        }
+      }
+    },
+    {
+      "scenario": "C_cross_session_resume",
+      "naive": {
+        "parts": {
+          "replayed_session1_conversation": 282049,
+          "full_execution_history": 16894,
+          "repeated_scan_output": 68999
+        },
+        "naive_total_bytes": 367942,
+        "naive_estimated_tokens": 91986,
+        "artifacts_read_full": 26
+      },
+      "optimized": {
+        "parts": {
+          "orientation": 7679,
+          "skill": 4569,
+          "artifact_search": 1423,
+          "artifact_read": 911,
+          "tool_response_repeat": 3345,
+          "record": 1319
+        },
+        "optimized_total_bytes": 19246,
+        "optimized_estimated_tokens": 4812
+      },
+      "savings": {
+        "bytes": 348696,
+        "pct": 94.8,
+        "estimated_tokens_saved": 87174
+      },
+      "artifacts": {
+        "stored_raw_files": 26,
+        "stored_raw_bytes": 68999,
+        "searched_calls": 1,
+        "search_hits": 1,
+        "read_calls_optimized": 1,
+        "optimized_unnecessary_reads": 1,
+        "relevant_raw_files": 1,
+        "naive_reads": 26,
+        "naive_unnecessary_reads": 25,
+        "bytes_returned_by_artifact_reads": 911
+      },
+      "skills": {
+        "loaded": [],
+        "loaded_bytes_via_mcp": 4569,
+        "all_skills_bytes": 20712,
+        "skills_available": 10
+      },
+      "methodology": {
+        "ids_loaded": [],
+        "loaded_bytes": 0,
+        "all_methodology_bytes": 106445
+      },
+      "tool_schemas": {
+        "used": [
+          "artifact_read",
+          "artifact_search",
+          "checkpoint_create",
+          "engagement_resume",
+          "finding_add",
+          "session_start",
+          "skill_suggest",
+          "web_dir_scan"
+        ],
+        "used_bytes": 5015,
+        "all_bytes": 41201,
+        "all_count": 89
+      },
+      "reuse": {
+        "repeat_request_served_from_cache": true,
+        "repeat_detail": null,
+        "lab_requests": {
+          "session2_total": 0
+        },
+        "duplicate_scans_avoided": 4,
+        "scan_cache_hit_rate_pct": 57.1
+      },
+      "step3_metrics": {
+        "measured_bytes": {
+          "stored_total": 405282,
+          "stored_evidence_raw": 68999,
+          "returned_via_mcp": 61169,
+          "artifact_bytes_read_from_disk": 9154,
+          "artifact_bytes_returned": 1375,
+          "methodology_loaded": 2713,
+          "last_checkpoint": 2741,
+          "last_resume_md": 2125,
+          "last_resume_response": 5339
+        },
+        "estimated_tokens": {
+          "returned_via_mcp": 15292,
+          "methodology_loaded": 678,
+          "resume_context": 1335,
+          "note": "estimated_* token figures use a ~4 bytes/token heuristic; they are estimates, not authoritative token counts"
+        },
+        "efficiency": {
+          "stored_vs_returned_ratio": 6.63,
+          "estimated_context_savings_bytes": 67624,
+          "estimated_context_savings_tokens": 16906,
+          "savings_basis": "raw evidence bytes kept on disk minus artifact bytes actually returned (an ESTIMATE of what full-output responses would have added to context)",
+          "artifact_reuse_pct": 0.0,
+          "artifact_coverage_pct": 7.7,
+          "duplicate_scans_avoided": 4,
+          "scan_cache_hit_rate_pct": 57.1,
+          "avg_mcp_response_bytes": 2447,
+          "skill_loading_overhead_bytes": 2713,
+          "resume_context_bytes": 5339
+        },
+        "checkpoint": {
+          "writes": 7,
+          "last_bytes": 2741,
+          "last_md_bytes": 2125,
+          "max_bytes": 2741
+        },
+        "resume": {
+          "count": 2,
+          "last_bytes": 5339,
+          "max_bytes": 5339
+        },
+        "artifacts": {
+          "stored": 26,
+          "reads": 2,
+          "distinct_read": 2,
+          "full_raw_retrievals": 0,
+          "searches": 2,
+          "index_cache": {
+            "hits": 327,
+            "misses": 55
+          }
+        }
+      },
+      "resume": {
+        "resume_response_bytes": 7038,
+        "session1_context_bytes": 41923,
+        "note": "MCP-without-checkpoint alternative = replaying session1_context_bytes; checkpoint resume returns resume_response_bytes instead"
+      }
+    }
+  ],
+  "integrity": {
+    "bench-ctf": {
+      "integrity": "ok",
+      "counts": {
+        "evidence_files": 28,
+        "verified": 28,
+        "missing": 0,
+        "modified": 0,
+        "unrecorded": 0,
+        "capsules_valid": 0,
+        "capsules_invalid": 0,
+        "capsules_legacy": 0,
+        "findings": 26
+      },
+      "issues_by_type": {},
+      "issue_paths": []
+    },
+    "bench-web": {
+      "integrity": "ok",
+      "counts": {
+        "evidence_files": 26,
+        "verified": 26,
+        "missing": 0,
+        "modified": 0,
+        "unrecorded": 0,
+        "capsules_valid": 0,
+        "capsules_invalid": 0,
+        "capsules_legacy": 0,
+        "findings": 10
+      },
+      "issues_by_type": {},
+      "issue_paths": []
+    }
+  },
+  "scope": {
+    "out_of_scope_ftp_127.0.0.2_contacts": 0,
+    "out_of_scope_available": true
+  },
+  "engagement_dir_bytes": {
+    "bench-ctf": {
+      "dead_ends": 0,
+      "findings": 22371,
+      "high": 813,
+      "integrity": 54420,
+      "journal.ndjson": 137,
+      "low": 4384,
+      "medium": 1944,
+      "methodology": 0,
+      "metrics": 16695,
+      "raw": 57412,
+      "services": 10864,
+      "state": 2622196,
+      "state.json": 276,
+      "trace.lock": 0,
+      "trace.ndjson": 7730,
+      "trace.seq": 2,
+      "web": 0
+    },
+    "bench-web": {
+      "dead_ends": 0,
+      "findings": 9065,
+      "high": 0,
+      "integrity": 37400,
+      "journal.ndjson": 276,
+      "low": 1137,
+      "medium": 1646,
+      "methodology": 0,
+      "metrics": 15390,
+      "raw": 68999,
+      "services": 0,
+      "state": 237547,
+      "state.json": 276,
+      "trace.lock": 0,
+      "trace.ndjson": 7277,
+      "trace.seq": 2,
+      "web": 29832
+    }
+  },
+  "calls": [
+    {
+      "scenario": "A_ctf_service_recon",
+      "category": "orientation",
+      "tool": "session_start",
+      "bytes": 555
+    },
+    {
+      "scenario": "A_ctf_service_recon",
+      "category": "orientation",
+      "tool": "engagement_resume",
+      "bytes": 1746
+    },
+    {
+      "scenario": "A_ctf_service_recon",
+      "category": "skill",
+      "tool": "skill_suggest",
+      "bytes": 1870
+    },
+    {
+      "scenario": "A_ctf_service_recon",
+      "category": "skill",
+      "tool": "skill_context",
+      "bytes": 1464
+    },
+    {
+      "scenario": "A_ctf_service_recon",
+      "category": "methodology",
+      "tool": "methodology_show",
+      "bytes": 3809
+    },
+    {
+      "scenario": "A_ctf_service_recon",
+      "category": "tool_response",
+      "tool": "smb_enum",
+      "bytes": 3380
+    },
+    {
+      "scenario": "A_ctf_service_recon",
+      "category": "tool_response",
+      "tool": "ssh_enum",
+      "bytes": 2998
+    },
+    {
+      "scenario": "A_ctf_service_recon",
+      "category": "tool_response",
+      "tool": "snmp_enum",
+      "bytes": 8585
+    },
+    {
+      "scenario": "A_ctf_service_recon",
+      "category": "tool_response",
+      "tool": "ftp_enum",
+      "bytes": 2010
+    },
+    {
+      "scenario": "A_ctf_service_recon",
+      "category": "tool_response",
+      "tool": "smtp_enum",
+      "bytes": 2247
+    },
+    {
+      "scenario": "A_ctf_service_recon",
+      "category": "tool_response",
+      "tool": "ldap_enum",
+      "bytes": 3165
+    },
+    {
+      "scenario": "A_ctf_service_recon",
+      "category": "tool_response",
+      "tool": "rdp_enum",
+      "bytes": 2429
+    },
+    {
+      "scenario": "A_ctf_service_recon",
+      "category": "tool_response",
+      "tool": "rdp_enum",
+      "bytes": 2230
+    },
+    {
+      "scenario": "A_ctf_service_recon",
+      "category": "inventory",
+      "tool": "service_inventory",
+      "bytes": 3476
+    },
+    {
+      "scenario": "A_ctf_service_recon",
+      "category": "artifact_search",
+      "tool": "artifact_search",
+      "bytes": 2923
+    },
+    {
+      "scenario": "A_ctf_service_recon",
+      "category": "artifact_read",
+      "tool": "artifact_read",
+      "bytes": 987
+    },
+    {
+      "scenario": "A_ctf_service_recon",
+      "category": "record",
+      "tool": "finding_add",
+      "bytes": 902
+    },
+    {
+      "scenario": "A_ctf_service_recon",
+      "category": "record",
+      "tool": "checkpoint_create",
+      "bytes": 432
+    },
+    {
+      "scenario": "A_ctf_service_recon",
+      "category": "tool_response_repeat",
+      "tool": "smb_enum",
+      "bytes": 3592
+    },
+    {
+      "scenario": "B_web_enum_followup",
+      "category": "orientation",
+      "tool": "session_start",
+      "bytes": 555
+    },
+    {
+      "scenario": "B_web_enum_followup",
+      "category": "orientation",
+      "tool": "engagement_resume",
+      "bytes": 1746
+    },
+    {
+      "scenario": "B_web_enum_followup",
+      "category": "skill",
+      "tool": "skill_suggest",
+      "bytes": 1870
+    },
+    {
+      "scenario": "B_web_enum_followup",
+      "category": "skill",
+      "tool": "skill_context",
+      "bytes": 903
+    },
+    {
+      "scenario": "B_web_enum_followup",
+      "category": "methodology",
+      "tool": "methodology_show",
+      "bytes": 3951
+    },
+    {
+      "scenario": "B_web_enum_followup",
+      "category": "tool_response",
+      "tool": "http_probe",
+      "bytes": 713
+    },
+    {
+      "scenario": "B_web_enum_followup",
+      "category": "tool_response",
+      "tool": "sitemap_build",
+      "bytes": 7587
+    },
+    {
+      "scenario": "B_web_enum_followup",
+      "category": "tool_response",
+      "tool": "web_dir_scan",
+      "bytes": 3945
+    },
+    {
+      "scenario": "B_web_enum_followup",
+      "category": "tool_response",
+      "tool": "vhost_enum",
+      "bytes": 1906
+    },
+    {
+      "scenario": "B_web_enum_followup",
+      "category": "inventory",
+      "tool": "endpoint_inventory",
+      "bytes": 201
+    },
+    {
+      "scenario": "B_web_enum_followup",
+      "category": "artifact_search",
+      "tool": "artifact_search",
+      "bytes": 2998
+    },
+    {
+      "scenario": "B_web_enum_followup",
+      "category": "artifact_read",
+      "tool": "artifact_read",
+      "bytes": 984
+    },
+    {
+      "scenario": "B_web_enum_followup",
+      "category": "tool_response_repeat",
+      "tool": "web_dir_scan",
+      "bytes": 3345
+    },
+    {
+      "scenario": "B_web_enum_followup",
+      "category": "tool_response_repeat",
+      "tool": "sitemap_build",
+      "bytes": 7798
+    },
+    {
+      "scenario": "B_web_enum_followup",
+      "category": "tool_response_repeat",
+      "tool": "vhost_enum",
+      "bytes": 2117
+    },
+    {
+      "scenario": "B_web_enum_followup",
+      "category": "record",
+      "tool": "finding_add",
+      "bytes": 969
+    },
+    {
+      "scenario": "B_web_enum_followup",
+      "category": "record",
+      "tool": "checkpoint_create",
+      "bytes": 335
+    },
+    {
+      "scenario": "C_cross_session_resume",
+      "category": "orientation",
+      "tool": "engagement_resume",
+      "bytes": 7038
+    },
+    {
+      "scenario": "C_cross_session_resume",
+      "category": "orientation",
+      "tool": "session_start",
+      "bytes": 641
+    },
+    {
+      "scenario": "C_cross_session_resume",
+      "category": "skill",
+      "tool": "skill_suggest",
+      "bytes": 4569
+    },
+    {
+      "scenario": "C_cross_session_resume",
+      "category": "artifact_search",
+      "tool": "artifact_search",
+      "bytes": 1423
+    },
+    {
+      "scenario": "C_cross_session_resume",
+      "category": "artifact_read",
+      "tool": "artifact_read",
+      "bytes": 911
+    },
+    {
+      "scenario": "C_cross_session_resume",
+      "category": "tool_response_repeat",
+      "tool": "web_dir_scan",
+      "bytes": 3345
+    },
+    {
+      "scenario": "C_cross_session_resume",
+      "category": "record",
+      "tool": "finding_add",
+      "bytes": 984
+    },
+    {
+      "scenario": "C_cross_session_resume",
+      "category": "record",
+      "tool": "checkpoint_create",
+      "bytes": 335
+    },
+    {
+      "scenario": "_verify",
+      "category": "verify",
+      "tool": "evidence_verify",
+      "bytes": 1088
+    },
+    {
+      "scenario": "_verify",
+      "category": "verify",
+      "tool": "evidence_verify",
+      "bytes": 1088
+    }
+  ],
+  "runtime_s": 10.9
+}

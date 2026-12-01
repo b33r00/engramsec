@@ -1,0 +1,26 @@
+id: tree.authentication
+name: Authentication
+modes: [bugbounty]
+license: {spdx: CC-BY-SA-4.0, attribution: "References OWASP WSTG v4.2 ATHN/SESS test IDs (c) OWASP Foundation. Wording original."}
+sources: [{id: owasp-wstg, version: "4.2", sections: [WSTG-ATHN, WSTG-SESS]}]
+root: auth
+nodes:
+  auth:
+    question: "Are authentication endpoints present?"
+    branches:
+      - when: {endpoint: auth}
+        why: "Login/reset/token endpoints exist — work through the authentication checklist with your own test account."
+        recommend: [bugbounty.authentication.authentication-testing]
+        next: tokens
+    default:
+      why: "No authentication endpoints in the inventory — map the application first."
+      recommend: [bugbounty.web.web-surface-mapping]
+  tokens:
+    question: "How are sessions represented?"
+    branches:
+      - when: {jwt_seen: true}
+        why: "JWTs were observed — inspect their configuration passively (no forgery)."
+        tool: jwt_analyze
+      - when: {jwt_seen: false}
+        why: "No JWT seen — review cookie attributes in stored responses (WSTG-SESS-02)."
+        tool: artifact_search

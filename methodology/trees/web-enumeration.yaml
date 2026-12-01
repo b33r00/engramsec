@@ -1,0 +1,47 @@
+id: tree.web-enumeration
+name: Web enumeration
+modes: [ctf, bugbounty]
+license: {spdx: CC-BY-SA-4.0, attribution: "References OWASP WSTG v4.2 INFO/CONF test IDs (c) OWASP Foundation. Wording original."}
+sources: [{id: owasp-wstg, version: "4.2", sections: [WSTG-INFO, WSTG-CONF]}]
+root: web
+nodes:
+  web:
+    question: "Are there in-scope web services?"
+    branches:
+      - when: {http: true}
+        why: "Web services found — fingerprint and map them (WSTG-INFO) before any checklist."
+        recommend: [ctf.web.web-surface-mapping, bugbounty.web.web-surface-mapping]
+        next: mapped
+    default:
+      why: "No web services recorded — nothing to do in this tree."
+  mapped:
+    question: "Has the surface been mapped?"
+    branches:
+      - when: {all: [{tool_not_ran: sitemap_build}, {tool_not_ran: web_dir_scan}]}
+        why: "No mapping recorded yet; sitemap_build and web_dir_scan populate the endpoint inventory."
+        tool: sitemap_build
+      - when: {any: [{tool_ran: sitemap_build}, {tool_ran: web_dir_scan}]}
+        why: "Mapping exists — read the endpoint inventory instead of re-crawling."
+        tool: endpoint_inventory
+        next: classes
+  classes:
+    question: "Which endpoint classes did mapping reveal?"
+    branches:
+      - when: {endpoint: auth}
+        why: "Authentication endpoints found — authentication and then authorization checklists apply."
+        recommend: [bugbounty.authentication.authentication-testing]
+      - when: {endpoint: [api, graphql]}
+        why: "API endpoints found — apply the API Top 10 review."
+        recommend: [bugbounty.api.api-security-review]
+      - when: {endpoint: [idor, admin]}
+        why: "Object-ID or admin endpoints found — authorization testing applies."
+        recommend: [bugbounty.authorization.authorization-testing]
+      - when: {endpoint: params}
+        why: "Parameterised endpoints — prioritise input handling by reflection context."
+        recommend: [bugbounty.input-validation.input-handling-review]
+      - when: {http: true}
+        why: "Configuration/deployment review uses already-stored responses (cheap)."
+        recommend: [bugbounty.web.configuration-review]
+      - when: {mode: ctf}
+        why: "CTF: name-based virtual hosts frequently hide additional applications."
+        recommend: [ctf.web.vhost-discovery]

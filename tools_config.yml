@@ -1,0 +1,172 @@
+# Tool -> package name per distro family, plus fallback alternatives.
+# Extend this file to add tools without touching Python code.
+#
+# distro keys match DependencyManager.PKG_MANAGERS families:
+#   arch (Arch/Artix/Manjaro), debian (Debian/Ubuntu/Kali/Parrot),
+#   void, alpine, gentoo
+
+tools:
+  nmap:
+    package: {arch: nmap, debian: nmap, void: nmap, alpine: nmap, gentoo: net-analyzer/nmap}
+    alternatives: [rustscan, masscan]
+
+  rustscan:
+    package: {arch: rustscan, debian: rustscan, void: rustscan, alpine: rustscan}
+    alternatives: [nmap, masscan]
+
+  masscan:
+    package: {arch: masscan, debian: masscan, void: masscan, alpine: masscan, gentoo: net-analyzer/masscan}
+    alternatives: [nmap, rustscan]
+
+  gobuster:
+    package: {arch: gobuster, debian: gobuster, void: gobuster}
+    alternatives: [feroxbuster, dirsearch, ffuf]
+
+  feroxbuster:
+    package: {arch: feroxbuster, debian: feroxbuster, void: feroxbuster}
+    alternatives: [gobuster, ffuf, dirsearch]
+
+  ffuf:
+    package: {arch: ffuf, debian: ffuf, void: ffuf}
+    alternatives: [wfuzz, gobuster, feroxbuster]
+
+  wfuzz:
+    package: {arch: wfuzz, debian: wfuzz}
+    alternatives: [ffuf]
+
+  dirsearch:
+    package: {arch: dirsearch, debian: dirsearch}
+    alternatives: [gobuster, feroxbuster, ffuf]
+
+  nikto:
+    package: {arch: nikto, debian: nikto, void: nikto}
+    alternatives: [whatweb]
+
+  whatweb:
+    package: {arch: whatweb, debian: whatweb, void: whatweb}
+    alternatives: [nikto]
+
+  # ProjectDiscovery httpx (not the Python httpx lib). Distro packaging varies;
+  # typically installed via `go install github.com/projectdiscovery/httpx/...`.
+  httpx:
+    package: {arch: httpx, debian: httpx-toolkit}
+    alternatives: [curl]
+
+  # --- P6 web attack-surface discovery ---
+  katana:
+    package: {arch: katana, debian: katana}
+    alternatives: []
+
+  gau:
+    package: {arch: gau, debian: getallurls}
+    alternatives: []
+
+  gowitness:
+    package: {arch: gowitness, debian: gowitness}
+    alternatives: [chromium, firefox]
+
+  chromium:
+    package: {arch: chromium, debian: chromium, void: chromium, alpine: chromium}
+    alternatives: [firefox]
+
+  firefox:
+    package: {arch: firefox, debian: firefox-esr, void: firefox, alpine: firefox}
+    alternatives: [chromium]
+
+  curl:
+    package: {arch: curl, debian: curl, void: curl, alpine: curl, gentoo: net-misc/curl}
+    alternatives: []
+
+  # --- DNS / subdomain enumeration ---
+  subfinder:
+    package: {arch: subfinder, debian: subfinder}
+    alternatives: [amass]
+
+  amass:
+    package: {arch: amass, debian: amass}
+    alternatives: [subfinder]
+
+  dnsx:
+    package: {arch: dnsx, debian: dnsx}
+    alternatives: [dig, host]
+
+  dig:
+    package: {arch: bind, debian: dnsutils, void: bind-utils, alpine: bind-tools, gentoo: net-dns/bind-tools}
+    alternatives: [host, nslookup]
+
+  host:
+    package: {arch: bind, debian: bind9-host, void: bind-utils, alpine: bind-tools}
+    alternatives: [dig, nslookup]
+
+  nslookup:
+    package: {arch: bind, debian: dnsutils, void: bind-utils, alpine: bind-tools}
+    alternatives: [dig, host]
+
+  # --- P7 service enumeration ---
+  rpcclient:
+    package: {arch: smbclient, debian: smbclient, void: samba, alpine: samba-client}
+    alternatives: []
+
+  enum4linux-ng:
+    package: {arch: enum4linux-ng, debian: enum4linux-ng}
+    alternatives: [smbclient, rpcclient]
+
+  snmpwalk:
+    package: {arch: net-snmp, debian: snmp, void: net-snmp, alpine: net-snmp-tools}
+    alternatives: []
+
+  snmpget:
+    package: {arch: net-snmp, debian: snmp, void: net-snmp, alpine: net-snmp-tools}
+    alternatives: []
+
+  ssh:
+    package: {arch: openssh, debian: openssh-client, void: openssh, alpine: openssh-client}
+    alternatives: []
+
+  ssh-keyscan:
+    package: {arch: openssh, debian: openssh-client, void: openssh, alpine: openssh-client}
+    alternatives: []
+
+  sqlmap:
+    package: {arch: sqlmap, debian: sqlmap, void: sqlmap, alpine: sqlmap}
+    alternatives: []
+
+  hydra:
+    package: {arch: hydra, debian: hydra, void: hydra, alpine: hydra, gentoo: net-analyzer/thc-hydra}
+    alternatives: [medusa]
+
+  medusa:
+    package: {arch: medusa, debian: medusa, void: medusa}
+    alternatives: [hydra]
+
+  john:
+    package: {arch: john, debian: john, void: john, alpine: john}
+    alternatives: [hashcat]
+
+  hashcat:
+    package: {arch: hashcat, debian: hashcat, void: hashcat, alpine: hashcat}
+    alternatives: [john]
+
+  smbclient:
+    package: {arch: smbclient, debian: smbclient, void: samba, alpine: samba-client}
+    alternatives: []
+
+  enum4linux:
+    package: {arch: enum4linux, debian: enum4linux, void: enum4linux}
+    alternatives: [smbclient]
+
+  netcat:
+    package: {arch: gnu-netcat, debian: netcat-traditional, void: netcat-openbsd, alpine: netcat-openbsd}
+    alternatives: [ncat, socat]
+
+  ncat:
+    package: {arch: nmap, debian: ncat, void: ncat}
+    alternatives: [netcat, socat]
+
+  socat:
+    package: {arch: socat, debian: socat, void: socat, alpine: socat, gentoo: net-misc/socat}
+    alternatives: [netcat, ncat]
+
+  tmux:
+    package: {arch: tmux, debian: tmux, void: tmux, alpine: tmux, gentoo: app-misc/tmux}
+    alternatives: []

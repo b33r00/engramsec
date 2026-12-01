@@ -1,0 +1,27 @@
+# Example bug-bounty scope file (pentest-mcp). Validate with:
+#   ctf-recon scope validate examples/scope.example.yaml
+program: Example Corp Public Program
+defaults:
+  rate_limit: 5                      # req/s engagement budget (if config sets none)
+  max_concurrency: 10
+  restrictions:
+    methods: [GET, HEAD, OPTIONS]    # safe methods only unless an entry says otherwise
+in_scope:
+  - example.com                      # exact host only
+  - "*.example.com"                  # any subdomain depth; NOT the apex, NOT evilexample.com
+  - 192.0.2.0/24
+  - "2001:db8:10::/48"
+  - https://app.example.com/api/     # only https, port 443, paths /api and below
+  - target: shop.example.com
+    ports: [443, 8443]
+    schemes: [https]
+    rate_limit: 2
+    max_concurrency: 2
+    restrictions:
+      forbid_tools: [web_dir_scan, ffuf]
+      allow_state_change: false
+out_of_scope:                        # always wins
+  - admin.example.com
+  - "*.corp.example.com"
+  - https://app.example.com/api/payments/
+  - {target: 192.0.2.10, ports: [22]}

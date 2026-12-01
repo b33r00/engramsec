@@ -1,0 +1,46 @@
+id: tree.initial-recon
+name: Initial reconnaissance
+modes: [ctf, bugbounty]
+license: {spdx: LicenseRef-pentest-mcp-original}
+sources: [{id: nist-sp-800-115, sections: ["4 Target Identification and Analysis Techniques"]}]
+root: start
+nodes:
+  start:
+    question: "Is the engagement set up for the current mode?"
+    branches:
+      - when: {all: [{mode: bugbounty}, {scope_defined: false}]}
+        why: "Bug-bounty work without a configured scope is not allowed (fail-closed); define scope first."
+        recommend: [bugbounty.reconnaissance.scope-review]
+      - when: {all: [{mode: bugbounty}, {scope_defined: true}]}
+        why: "Scope is defined — discover in-scope assets before any testing."
+        recommend: [bugbounty.reconnaissance.asset-discovery]
+        next: assets
+      - when: {all: [{mode: ctf}, {target_defined: true}]}
+        why: "A CTF target is pinned; the first question is which services it exposes."
+        next: scanned
+  scanned:
+    question: "Has the target been port-scanned?"
+    branches:
+      - when: {scan_ran: false}
+        why: "No scan recorded — nothing else can be prioritised without the service list."
+        recommend: [ctf.initial-recon.port-scan]
+        tool: scan_quick
+      - when: {scan_ran: true}
+        why: "Scan results exist — continue from the services actually found (no rescan needed)."
+        tool: service_inventory
+        next: assets
+  assets:
+    question: "What did reconnaissance find?"
+    branches:
+      - when: {http: true}
+        why: "Web services are present — map them before choosing web checklists."
+        recommend: [ctf.web.web-surface-mapping, bugbounty.web.web-surface-mapping]
+      - when: {any: [{service: smb}, {service: ftp}, {service: ssh}, {service: smtp}, {service: snmp}, {service: rdp}, {service: ldap}]}
+        why: "Non-web network services are open — see the network-services tree for per-service enumeration."
+        tool: service_inventory
+      - when: {ad_indicators: true}
+        why: "Directory-service indicators (LDAP/Kerberos/domain info) — see the Active Directory tree."
+        recommend: [ctf.active-directory.ad-read-only-enumeration]
+    default:
+      why: "Nothing actionable yet — widen the scan (all TCP ports, top UDP) before concluding."
+      recommend: [ctf.initial-recon.port-scan]

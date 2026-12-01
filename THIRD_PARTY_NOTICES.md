@@ -1,0 +1,67 @@
+# Third-Party Notices
+
+EngramSec itself is licensed under the PolyForm Shield License 1.0.0 (see `LICENSE`).
+That license covers the project's code and original documentation. It does not cover the
+third-party material listed below, which keeps its own license.
+
+## Runtime dependencies (installed by pip, not bundled)
+
+| Package | License |
+|---|---|
+| `mcp` (Model Context Protocol Python SDK, 2.x) | MIT |
+| `httpx` | BSD-3-Clause |
+| `PyYAML` | MIT |
+| `python-dotenv` | BSD-3-Clause |
+
+External scanners (nmap, ffuf, gobuster, nikto, …) are invoked as separate programs and are
+not distributed with EngramSec. Each is governed by its own license.
+
+## Methodology content (`methodology/`)
+
+Parts of the methodology reference third-party standards. They are cited by
+identifier and title. All descriptive wording is original to this project.
+
+### OWASP Foundation
+- **OWASP Web Security Testing Guide (WSTG) v4.2.**
+  <https://owasp.org/www-project-web-security-testing-guide/>
+- **OWASP API Security Top 10, 2023 edition.** <https://owasp.org/API-Security/>
+- **OWASP Application Security Verification Standard (ASVS) 4.0.3.**
+  <https://owasp.org/www-project-application-security-verification-standard/>
+
+All three are © OWASP Foundation and licensed under
+**Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)**:
+<https://creativecommons.org/licenses/by-sa/4.0/>
+
+Methodology files that reference these works declare
+`license: {spdx: CC-BY-SA-4.0}` with an attribution line in their frontmatter.
+Those files are distributed under CC BY-SA 4.0. This applies to the skill
+files, references and decision trees, and not to the project's code.
+
+This project is **not affiliated with, endorsed by, or reviewed by the OWASP
+Foundation**. "OWASP" and the names of its projects are marks of the OWASP
+Foundation, used here only to identify the referenced methodology.
+
+### Other public references (cited by reference only; no text reproduced)
+- **NIST SP 800-115** (U.S. Government work).
+- **IETF RFCs:** 959, 1035, 3207, 3411, 3414, 4217, 4253, 4511, 5321, 5936.
+- **Microsoft Open Specifications and documentation:** MS-SMB2, MS-RDPBCGR,
+  MS-ADTS, SMB signing overview, Windows commands, User Rights Assignment.
+- **Software manuals:** Samba smb.conf, OpenSSH sshd_config, sudoers(5),
+  capabilities(7).
+- **Other frameworks:** MITRE ATT&CK (Discovery tactic), MITRE CWE, FIRST CVSS.
+
+## Reference repositories
+
+No code or documentation from the audited reference repositories is included.
+Architectural ideas were reimplemented independently. See
+`references/THIRD_PARTY_PROVENANCE.md` for the licenses as found, the files
+examined and the rules for any future reuse.
+
+## Explicitly excluded
+
+The following are not included and must never be added to the methodology
+knowledge base:
+- HackTheBox (or other platform) challenge content, flags and writeups;
+- PortSwigger Academy material;
+- bug-bounty report corpora;
+- unlicensed repository content.

@@ -1,0 +1,19 @@
+id: tree.finding-documentation
+name: Finding documentation
+modes: [ctf, bugbounty]
+license: {spdx: LicenseRef-pentest-mcp-original}
+sources: [{id: first-cvss, version: "4.0"}, {id: nist-sp-800-115, sections: ["8 Post-Testing Activities"]}]
+root: verified
+nodes:
+  verified:
+    question: "Are there verified findings to document?"
+    branches:
+      - when: {findings: {status: verified, min: 1}}
+        why: "Verified findings need a sanitized proof capsule and complete evidence references."
+        recommend: [bugbounty.reporting.finding-documentation, ctf.initial-recon.findings-tracking]
+        tool: finding_capsule
+      - when: {findings: {status: [candidate, unverified], min: 1}}
+        why: "Only candidates exist — verify first (see the vulnerability-verification tree)."
+        recommend: [bugbounty.reporting.finding-documentation, ctf.initial-recon.findings-tracking]
+    default:
+      why: "No findings recorded yet."

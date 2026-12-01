@@ -1,0 +1,32 @@
+id: tree.api-testing
+name: API testing
+modes: [bugbounty]
+license: {spdx: CC-BY-SA-4.0, attribution: "References OWASP API Security Top 10 2023 (c) OWASP Foundation. Wording original."}
+sources: [{id: owasp-api-top10, version: "2023"}]
+root: api
+nodes:
+  api:
+    question: "Are API endpoints in the inventory?"
+    branches:
+      - when: {endpoint: [api, graphql]}
+        why: "API surface found — inventory versions/docs (API9) and classify endpoints."
+        recommend: [bugbounty.api.api-security-review]
+        next: classify
+    default:
+      why: "No API endpoints recorded — JS endpoint extraction in sitemap_build often reveals them."
+      recommend: [bugbounty.web.web-surface-mapping]
+  classify:
+    question: "Which API risks are relevant given the endpoints?"
+    branches:
+      - when: {endpoint: idor}
+        why: "Object IDs in API paths → object-level authorization (API1/API3)."
+        recommend: [bugbounty.authorization.authorization-testing]
+      - when: {endpoint: admin}
+        why: "Admin-looking API routes → function-level authorization (API5)."
+        recommend: [bugbounty.authorization.authorization-testing]
+      - when: {jwt_seen: true}
+        why: "Token-based auth observed → token configuration review (API2)."
+        tool: jwt_analyze
+      - when: {endpoint: auth}
+        why: "API authentication endpoints → authentication checklist (API2)."
+        recommend: [bugbounty.authentication.authentication-testing]
