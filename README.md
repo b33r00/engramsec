@@ -1,6 +1,6 @@
 # EngramSec
 
-**Version 1.0.0** · [Changelog](CHANGELOG.md) · License: [PolyForm Shield 1.0.0](LICENSE) (source-available)
+**Version 1.0.1** · [Changelog](CHANGELOG.md) · License: [PolyForm Shield 1.0.0](LICENSE) (source-available)
 
 EngramSec is a local-first, Claude Code-native penetration-testing platform built on the
 Model Context Protocol (MCP). It is meant for **authorized** work only: CTF labs and
