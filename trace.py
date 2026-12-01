@@ -57,6 +57,18 @@ def _paths(engagement: Optional[str]) -> Optional[dict]:
 # ---- append-only, concurrency-safe event log ----
 
 
+_NO_REDACT = {"event_id", "run_id", "seq", "ts", "parent_run_id", "output_sha256", "evidence_refs",
+              "finding_refs", "started_at", "ended_at", "kind", "status", "tool", "mode", "engagement"}
+
+
+def _redact_event(event: dict) -> dict:
+    """v1.0.1: the final guard before a trace line is written — registered
+    secrets and credential patterns are removed from every free-text field
+    (args, command, target, policy reasons, notes)."""
+    import redaction
+    return {k: (v if k in _NO_REDACT else redaction.deep_redact(v)) for k, v in event.items()}
+
+
 def record(event: dict, engagement: Optional[str] = None) -> Optional[dict]:
     """Append one event atomically under an exclusive lock. Assigns a stable,
     monotonic event_id and (if absent) a run_id. No-op without an engagement."""
@@ -75,7 +87,7 @@ def record(event: dict, engagement: Optional[str] = None) -> Optional[dict]:
         seq += 1
         paths["seq"].write_text(str(seq))
         run_id = event.get("run_id") or f"run-{seq:06d}-{uuid.uuid4().hex[:6]}"
-        full = {**event, "event_id": f"evt-{seq:06d}", "seq": seq,
+        full = {**_redact_event(event), "event_id": f"evt-{seq:06d}", "seq": seq,
                 "run_id": run_id, "ts": _now()}
         with open(paths["trace"], "a") as f:
             f.write(json.dumps(full, default=str) + "\n")

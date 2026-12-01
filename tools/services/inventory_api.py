@@ -9,6 +9,9 @@ Actions:
              — suggestions only, nothing is executed
   stats      counts
   ingest     backfill the inventory from every scan recorded in the P5 trace
+  duplicates read-only report of records that are one endpoint under the
+             canonical identity (hostname alias vs IP; pre-v1.0.1 records are
+             never merged automatically)
 """
 from __future__ import annotations
 
@@ -54,6 +57,7 @@ def service_inventory(action: str = "list", host: Optional[str] = None, service:
         out = {"status": "ok", "service": {k: rec[k] for k in (
             "service_id", "host", "port", "proto", "state", "name", "canonical", "product", "version",
             "extrainfo", "cpes", "banner", "scope_status", "sources", "first_seen", "last_seen")},
+               "aliases": rec.get("aliases", []),
                "version_history": rec.get("version_history", [])[-5:],
                "chain": {"originating_scans": scans, "enumerations": enums, "observations": obs,
                          "cve_refs": [{k: c.get(k) for k in ("cve", "cvss", "confidence", "match_basis", "status")}
@@ -65,7 +69,9 @@ def service_inventory(action: str = "list", host: Optional[str] = None, service:
         out = si.stats()
     elif action == "ingest":
         out = si.ingest_from_trace()
+    elif action == "duplicates":
+        out = si.duplicates()
     else:
-        return {"status": "error", "message": "action must be list|show|recommend|stats|ingest"}
+        return {"status": "error", "message": "action must be list|show|recommend|stats|ingest|duplicates"}
     tracemod.record_op("service_inventory", "ran", {"action": action, "service_id": service_id, "host": host})
     return out

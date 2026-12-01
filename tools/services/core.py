@@ -52,9 +52,11 @@ def _now() -> str:
 # ---- policy ----
 
 
-async def gate(host: str, port: Optional[int] = None, tool: Optional[str] = None) -> Optional[str]:
-    """Scope (host + port, per-target forbidden tools) + CNAME boundary."""
-    return await webcore.full_gate(host, None, tool, port)
+async def gate(host: str, port: Optional[int] = None, tool: Optional[str] = None,
+               protocol: str = "tcp") -> Optional[str]:
+    """Scope (host + port + protocol, per-target forbidden tools, CTF name
+    association) + CNAME boundary."""
+    return await webcore.full_gate(host, None, tool, port, protocol=protocol)
 
 
 def available(tool: str) -> bool:
@@ -86,7 +88,9 @@ def nmap_cmd(host: str, port: int, scripts: list[str], script_args: Optional[lis
 
 
 async def run_external(tool_label: str, cmd: list[str], target: str, timeout: int = 120,
-                       secrets: Optional[list] = None, stdin_data: Optional[bytes] = None) -> dict:
+                       secrets: Optional[list] = None, stdin_data: Optional[bytes] = None,
+                       port: Optional[int] = None, protocol: Optional[str] = None,
+                       env: Optional[dict] = None) -> dict:
     """Run through the central runner holding a shared rate-budget lease.
     nmap gets --max-rate from the lease. Returns the runner result."""
     import ratelimit
@@ -95,7 +99,7 @@ async def run_external(tool_label: str, cmd: list[str], target: str, timeout: in
             if leased and cmd and cmd[0] == "nmap":
                 cmd = cmd[:-1] + ["--max-rate", str(max(1, int(ratelimit.paced(leased)))), cmd[-1]]
             return await run_command(cmd, timeout=timeout, target=target, secrets=secrets,
-                                     stdin_data=stdin_data)
+                                     stdin_data=stdin_data, port=port, protocol=protocol, env=env)
     except ratelimit.RateBudgetBusy as e:
         return {"cmd": [evidence.redact_secrets(str(c)) for c in cmd], "returncode": None, "stdout": "",
                 "stderr": "", "denied": True, "denied_reason": str(e)}
@@ -196,7 +200,8 @@ def store_command(tool: str, target: str, result: dict) -> Optional[str]:
 def store_probe(tool: str, target: str, transcript: dict) -> Optional[str]:
     """Native protocol transcript (sanitized: credentials never recorded)."""
     import json
-    safe = json.loads(evidence.sanitize_text(json.dumps(transcript, default=str)))
+    import redaction
+    safe = redaction.deep_redact(json.loads(json.dumps(transcript, default=str)))  # structural: JSON stays valid
     try:
         return evidence.store_evidence("service_probe", tool, target, {"transcript": safe})["evidence_id"]
     except evidence.EvidenceError:
@@ -247,7 +252,7 @@ def reuse(tool: str, host: str, port: int, proto: str, args: dict, secrets: tupl
     if not e:
         return None
     out = scan_cache.hit_response(e, tool, f"{host}:{port}", parent_run_id)
-    out["service_id"] = si.service_id(host, proto, port)
+    out["service_id"] = si.resolve_id(host, proto, port)
     return out
 
 

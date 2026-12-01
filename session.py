@@ -55,7 +55,8 @@ def _now() -> str:
 
 
 def _append_journal(engagement_slug: str, event: dict) -> None:
-    event = {"ts": _now(), **event}
+    import redaction
+    event = redaction.deep_redact({"ts": _now(), **event})  # v1.0.1: no credential in the journal
     with open(_journal_path(engagement_slug), "a") as f:
         f.write(json.dumps(event) + "\n")
 
@@ -69,6 +70,8 @@ def _load_state(engagement_slug: str) -> Optional[dict]:
 
 
 def _save_state(engagement_slug: str, state: dict) -> None:
+    import redaction
+    state = redaction.deep_redact(state)  # v1.0.1: credential notes etc. are redacted at rest
     with open(_state_path(engagement_slug), "w") as f:
         json.dump(state, f, indent=2)
 
@@ -137,8 +140,11 @@ def _resolve_authorized_scope(target: str, scope, slug: Optional[str] = None,
     """Decide the authorized scope for a new/resumed engagement, LOCALLY — no
     platform API is consulted. Returns (scope_list, error_message).
 
-    CTF: default scope is exactly the supplied host (/32 or /128); any extra
-         scope the caller passes is added on top.
+    CTF: with no explicit scope, exactly the supplied host (/32 or /128, or
+         the exact hostname — no subdomains). With an explicit scope list, the
+         list IS the scope (v1.0.1: the bare target is no longer silently added,
+         so `host:5000` really restricts to TCP/5000); the target must be
+         covered by it. Invalid entries are refused, never dropped.
     Bugbounty: scope must be explicit — passed here or already configured.
                Empty scope fails closed (returns an error, no session started).
     """
@@ -158,12 +164,45 @@ def _resolve_authorized_scope(target: str, scope, slug: Optional[str] = None,
                           "(set_mode / config.yaml). Discovered assets never "
                           "become authorized automatically.")
         return resolved, None
-    # ctf: pin the supplied host, then add any extra authorized scope
-    resolved: list[str] = []
-    for entry in [scope_entry(target), *provided]:
-        if entry not in resolved:
-            resolved.append(entry)
-    return resolved, None
+    import scope as scopemod
+    if provided:
+        errs = scopemod.validate_inline(provided, strict=True)
+        if errs:
+            return None, "invalid CTF scope (fail-closed): " + "; ".join(errs)
+        resolved = list(dict.fromkeys(provided))
+        if has_file:
+            return resolved, None
+        if not scopemod.policy_from_list(resolved, strict=True).check(target).allowed:
+            return None, (f"target {target!r} is not covered by the supplied scope {resolved} — "
+                          "add it explicitly (fail-closed; the target is never added implicitly "
+                          "when a scope list is given)")
+        return resolved, None
+    saved = [str(x) for x in (((_load_state(slug) or {}).get("scope") or []) if slug else [])]
+    if saved:  # resuming: never broaden a persisted scope back to the bare target
+        if not scopemod.policy_from_list(saved, strict=True).check(target).allowed:
+            return None, (f"target {target!r} is not covered by this engagement's persisted scope {saved} "
+                          "— pass scope=[...] explicitly to change it (fail-closed)")
+        return saved, None
+    return [scope_entry(target)], None
+
+
+def _record_resolution(scope_list: list) -> tuple[dict, list]:
+    """CTF: resolve every hostname rule ONCE at session_start and record the
+    operator-visible association {host: [ips]}. Returns (association, errors);
+    an unresolvable hostname is an error (fail-closed). Resolution never
+    authorizes the addresses for direct use."""
+    import scope as scopemod
+    pol = scopemod.policy_from_list(scope_list, strict=True)
+    assoc, errors = {}, []
+    for r in pol.allow:
+        if r.kind != "host" or not r.host or r.host in assoc:
+            continue
+        ips = scopemod.resolve_host(r.host)
+        if not ips:
+            errors.append(f"{r.host!r} does not resolve")
+            continue
+        assoc[r.host] = ips
+    return assoc, errors
 
 
 def session_start(engagement: str, target: str, phase: str = "recon", scope=None,
@@ -192,6 +231,14 @@ def session_start(engagement: str, target: str, phase: str = "recon", scope=None
     if has_file and not authorized_scope:
         pol = scopemod.load_engagement_policy(slug)
         authorized_scope = [r.source for r in pol.allow] if pol else []
+    resolution: dict = {}
+    if get_config().is_ctf:
+        resolution, rerrs = _record_resolution(authorized_scope)
+        if rerrs:
+            return {"status": "error",
+                    "message": "CTF scope hostname resolution failed (fail-closed): " + "; ".join(rerrs)
+                               + " — fix name resolution (/etc/hosts) or scope the IP address instead",
+                    "errors": rerrs}
 
     # apply the resolved scope to the live config (local-only side effect); the
     # inline scope is owned by THIS engagement and never leaks into another one
@@ -208,6 +255,7 @@ def session_start(engagement: str, target: str, phase: str = "recon", scope=None
             "target": target,
             "phase": phase,
             "scope": authorized_scope,
+            "scope_resolution": resolution,
             "findings": [],
             "credentials": [],
             "flags": [],
@@ -218,11 +266,13 @@ def session_start(engagement: str, target: str, phase: str = "recon", scope=None
         state["target"] = target
         state["phase"] = phase
         state["scope"] = authorized_scope
+        state["scope_resolution"] = resolution
 
     _save_state(slug, state)
     set_current_engagement(slug)
     _append_journal(slug, {"event": "session_resumed" if resumed else "session_start",
-                           "target": target, "phase": phase, "scope": authorized_scope})
+                           "target": target, "phase": phase, "scope": authorized_scope,
+                           "scope_resolution": resolution})
 
     cp = None
     try:  # Step 2: explicit session start/resume always refreshes the checkpoint
@@ -240,6 +290,10 @@ def session_start(engagement: str, target: str, phase: str = "recon", scope=None
         "target": target,
         "phase": phase,
         "scope": authorized_scope,
+        "scope_resolution": resolution or None,
+        "scope_note": ("CTF scope is enforced: only the listed hosts/IPs (and ports/protocols, when given) "
+                       "are authorized. Resolved addresses are recorded for association checks only; "
+                       "add an IP to the scope to target it directly.") if get_config().is_ctf else None,
         "scope_file": ({k: file_info[k] for k in ("sha256", "original_path", "normalized_path", "warnings")}
                        if file_info else None),
         "mode": get_config().mode,

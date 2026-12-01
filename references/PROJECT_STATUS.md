@@ -1,6 +1,86 @@
 # EngramSec — Project Status
 
-_Release: **EngramSec v1.0.0** (2026-12-01). Internal identifiers (`pentest-mcp` MCP server id, module and tool names) are unchanged for compatibility. Last updated after step 8 stabilization; see `CHANGELOG.md`._
+_Release: **EngramSec v1.0.1** (2026-12-01, security hotfix; prepared, not yet tagged). Internal identifiers (`pentest-mcp` MCP server id, module and tool names) are unchanged for compatibility. See `CHANGELOG.md`, `SECURITY.md`, `references/SSH_INTEGRATION.md`._
+
+## v1.0.1 — External validation security hotfix
+
+### External validation (first external run, a HackMyVM lab, v1.0.0)
+- A single authorized host was enumerated on one TCP port: SSH service discovery, then
+  an authenticated read-only enumeration through the local shell plus `sshpass -f`
+  (password kept in a 0600 scratch file). Target-specific details stay in the local
+  engagement store and are deliberately excluded from this document.
+- Evidence verified end to end; the checkpoint resumed in a fresh session.
+- Gaps found:
+  1. **P0** CTF `scope_check` allowed any host or port, including the neighbouring IP.
+  2. **P0** the sanitizer did not redact a bare password or `sshpass -p`.
+  3. No authenticated SSH tool existed.
+  4. Duplicate IP/hostname service records.
+  5. Methodology stayed `not_started`.
+  6. False `SCOPE CHANGED` on resume.
+  7. Port false positives in redaction; multiline `wait_for`; the shell pane offset.
+
+### Fixed / delivered
+- **P0 scope:** CTF is enforced and fails closed:
+  - exact hosts; `host:port` means TCP; explicit protocols;
+  - exclusions win;
+  - an explicit list is the whole scope, and resume never broadens it;
+  - hostname resolution is recorded at start and only restricts;
+  - every execution boundary re-checks at real ports and protocols;
+  - strict IPv4 literal detection (OIDs are not IPs).
+- **P0 secrets:** `redaction.py` provides an ephemeral registry plus patterns. Redaction
+  applies before every persistent write (trace, raw evidence, findings, journal/state,
+  checkpoint, activity log) and on MCP responses and exceptions. Ports are preserved.
+  The local shell is opt-in.
+- **P1:**
+  - `ssh_authenticated_enum`: read-only catalog, strict host key, askpass;
+  - canonical services with aliases and a read-only duplicates report;
+  - derived methodology state (`partially_completed`, completion needs every action);
+  - resume hash identity (entry list, v1.0.0 hash recognised, established vs. changed
+    vs. missing).
+- **P2:** shell pane offset (blank rows, `clear`); multiline `wait_for` that matches
+  only new output.
+
+### Verified
+- **Full regression:** `.venv/bin/python tests/run_all.py` gives **1522 passed, 0 failed,
+  6 skipped**, and the real `sessions/` is untouched.
+  - The 6 skips are unchanged: 5 scanners not installed, 1 opt-in live Claude check.
+  - The v1.0.0 baseline was 1334/0/6.
+- **New suite:** `tests/test_v101_hotfix.py` has **178** checks:
+  - the scope matrix reproducing the validation scenario with injected DNS;
+  - redaction patterns, false positives and the end-to-end secret lifecycle;
+  - the MCP boundary and resume hashes;
+  - canonical services and methodology states;
+  - a real tmux shell;
+  - a **real isolated local sshd** (key auth; zero-traffic denial checked against the
+    sshd log);
+  - the password path with a mocked transport.
+- **Existing suites** now authorize their localhost labs explicitly. No policy was
+  weakened. Some assertions were updated to the enforced semantics:
+  - `unscoped` → `out_of_scope`;
+  - discovered vhosts are not promoted;
+  - an explicit scope must cover the target;
+  - derived methodology progress;
+  - 86 default tools.
+- **Existing engagement evidence:** the external-validation engagement was re-verified
+  with the v1.0.1 code at its real paths: evidence intact, resume match with no false
+  scope warning, and the engagement store is byte-identical before and after (verified
+  through a read-only bind-mounted copy in a private namespace; the store is never
+  written by verification).
+  - A plain copy reports a false "blob path outside" issue under **both** v1.0.0 and
+    v1.0.1: the blob record stores an absolute path. That is a pre-existing limitation,
+    not a regression.
+
+### Limitations
+- A bare, never-registered password in free text cannot be detected. Use
+  `secret_register` or credential parameters.
+- SSH password authentication was verified with a mocked transport only. An
+  unprivileged sshd cannot check passwords; key authentication ran end-to-end. There
+  has been no new external run (by instruction).
+- Windows host enumeration still references the opt-in local shell. No WinRM adapter.
+- Evidence blob records store absolute paths, so a copied or moved engagement fails the
+  blob-path check.
+- Pre-v1.0.1 duplicate service records are reported, never merged. An engagement with
+  no recorded hostname→IP association keeps its separate hostname and IP records.
 
 ## Phase summary
 

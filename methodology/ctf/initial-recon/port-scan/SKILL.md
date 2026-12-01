@@ -27,6 +27,7 @@ mcp_tools:
 - scan_quick
 - scan_tcp
 - scan_udp
+- nmap_scan
 - service_inventory
 - trace_list
 - artifact_read

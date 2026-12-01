@@ -3,6 +3,93 @@
 All notable changes to EngramSec are documented here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] — 2026-12-01
+
+Security and reliability hotfix from the first external validation (a HackMyVM lab).
+This is not V2 development: no new integrations, wordlists or skill trees.
+
+### Security (P0)
+- **CTF scope is now enforced** (it was only a label). This is a breaking change for
+  CTF users:
+  - `scope_check` returned `allowed: true` for any host and port, including the
+    neighbouring IP. CTF now fails closed like bug bounty: no engagement scope means
+    nothing is authorized.
+  - Rules are exact hosts (no implied subdomains). A `host:port` entry means TCP on
+    that port; `/udp` or `protocols:` opt into UDP. Exclusions always win.
+  - An explicit `session_start(scope=[...])` list is now the whole scope. The bare
+    target is no longer added silently, and the target must be covered by the list.
+    Invalid entries are refused instead of being dropped.
+  - Resuming without `scope=` keeps the persisted scope.
+  - Scope hostnames are resolved once at `session_start` and recorded. At execution a
+    hostname must resolve, and only to the recorded or in-scope addresses. Resolution
+    never adds authorization.
+  - Every execution boundary re-checks scope, at the real ports and protocols:
+    runner, service gates, web gates, SSH adapter and shell.
+  - CTF `dns_resolve`/`subdomain_enum` no longer resolve out-of-scope names.
+- **Secret-aware redaction before every persistent write** (new `redaction.py`):
+  - Covered surfaces: trace, raw evidence (registered secrets plus command argv),
+    findings, journal, `state.json`, checkpoints, the activity log, MCP responses and
+    exception text.
+  - An ephemeral, memory-only secret registry: MCP credential arguments are registered
+    before the tool runs, and `secret_register` is new.
+  - New patterns: `sshpass -p`, `SSHPASS=`/`*_PASSWORD=`, key-value pairs, URL
+    userinfo, `--password`, `smbclient -U u%p`, `curl -u u:p`, `mysql -pX`.
+  - Port false positives are fixed: `nmap -p 5000`, `ssh -p 5000` and `ffuf -u URL`
+    are no longer masked.
+- **The local tmux shell (`shell_*`) is opt-in:** `PENTEST_MCP_TOOL_GROUPS=shell`. The
+  default registration drops from 89 to 86 tools: the 5 shell tools are gone, and
+  `secret_register` and `ssh_authenticated_enum` are added.
+
+### Added (P1)
+- **`ssh_authenticated_enum`**, a dedicated, read-only authenticated SSH adapter:
+  - scope-gated, with a strict operator-confirmed host-key fingerprint;
+  - credentials from a password file (0600), a password or an identity file, delivered
+    via a private askpass helper and never on argv or in any store;
+  - a fixed check catalog with no free-form commands; `sudo` is only `sudo -n -l`;
+  - evidence, trace and service linkage.
+  - See `references/SSH_INTEGRATION.md`.
+- **Canonical service identity:**
+  - Services are keyed by resolved endpoint + protocol + port. Hostnames become
+    aliases, taken from the session_start association or the nmap XML `user`
+    hostname, with no new DNS lookup.
+  - `evidence_capture` attaches evidence to the canonical record.
+  - `service_inventory(action="duplicates")` is a read-only report. Historical records
+    are never merged automatically.
+- **Methodology state derived from successful runs:**
+  - Statuses are `not_started`, `in_progress`, `partially_completed`, `completed` and
+    `blocked`.
+  - Only a skill's primary operations count, matched to its targets through canonical
+    identity. Manual terminal marks still win.
+  - Completed work is not recommended again. On port-restricted scopes, `nmap_scan` on
+    the authorized ports is suggested instead of a full scan.
+- `scope_check(protocol=, resolve=)`.
+
+### Fixed
+- **False `SCOPE CHANGED` on resume:**
+  - A first scope after a scope-less checkpoint is now `scope_established`, not a
+    change.
+  - The scope identity hashes the canonical entry list. A v1.0.0 checkpoint hash of the
+    same entries is recognised.
+  - A disappearing scope is reported as `SCOPE MISSING`. Genuine changes are still
+    reported.
+- **Shell:**
+  - The pane offset no longer skips output that fills previously blank rows, or output
+    after `clear`.
+  - `wait_for` is multiline and matches only new output.
+  - The pane registry stores a line hash, never pane text.
+
+- **IPv4 literal detection in command lines is strict:** valid octets only, and never
+  a fragment of a longer dotted number. SNMP OIDs such as `1.3.6.1.2.1.1.1.0` were
+  read as the IP `1.3.6.1`. The bug was latent while CTF scope was not enforced.
+
+### Tests
+- Full regression: 1522 passed, 0 failed, 6 skipped, with the real `sessions/` untouched.
+  The v1.0.0 count was 1334/0/6.
+- New `tests/test_v101_hotfix.py` (178 checks). It uses a real local sshd and real tmux, injected
+  name resolution, and makes no external traffic.
+- Existing suites now authorize their local labs explicitly instead of relying on the
+  old operator-trusted CTF behaviour.
+
 ## [1.0.0] — 2026-12-01
 
 First official release. EngramSec is a local-first, Claude Code-native penetration-testing

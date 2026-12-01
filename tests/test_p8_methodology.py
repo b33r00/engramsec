@@ -101,7 +101,10 @@ def test_catalog_validation():
         if any(src["id"].startswith("owasp") for src in s["meta"]["sources"])))
     import server
     tools = {t.name for t in asyncio.run(server.mcp.list_tools())}
-    check("KNOWN_TOOLS exist in the MCP server", m.KNOWN_TOOLS <= tools, str(m.KNOWN_TOOLS - tools))
+    check("KNOWN_TOOLS exist in the MCP server (opt-in groups excluded)",
+          m.KNOWN_TOOLS - m.OPTIONAL_TOOLS <= tools, str(m.KNOWN_TOOLS - m.OPTIONAL_TOOLS - tools))
+    check("opt-in methodology tools are real optional server tools (v1.0.1: local shell is opt-in)",
+          m.OPTIONAL_TOOLS <= set(server.OPTIONAL_TOOLS) and not (m.OPTIONAL_TOOLS & tools))
     banned = re.compile(r"(?i)\b(sqlmap|hydra|medusa|msfconsole|metasploit|crackmapexec|kerbrute|hashcat|john the)\b")
     text = "".join(p.read_text() for p in (REPO / "methodology").rglob("*") if p.is_file())
     check("no exploitation/brute-force tooling referenced in methodology", not banned.search(text),
@@ -352,7 +355,9 @@ def test_progress_persistence_and_integration():
         row = st["skills"][0]
         check("derived activity from trace + findings", row["activity"]["tool_runs"] == 1
               and row["activity"]["related_findings"] == 1)
-        check("hint to mark progress when tools ran", "hint" in row)
+        # v1.0.1: progress is DERIVED from the successful run (the skill's only action)
+        check("successful smb_enum on the target derives 'completed'", row["status"] == "completed"
+              and row["status_source"] == "derived", str(row))
         r = m.methodology_mark("ctf.network.smb-enumeration", "in_progress", note="shares listed",
                                finding_ids=[f["finding_id"]], run_ids=[out["run_id"]])
         check("mark ok", r["status"] == "ok" and r["from"] == "not_started")
@@ -361,8 +366,12 @@ def test_progress_persistence_and_integration():
         check("finding back-linked to skill (P4)",
               "ctf.network.smb-enumeration" in evidence.get_finding(f["finding_id"]).get("methodology_refs", []))
         nxt = m.methodology_next(limit=20)
-        smb = next(x for x in nxt["recommendations"] if x["id"] == "ctf.network.smb-enumeration")
-        check("in-progress skills boosted", smb["status"] == "in_progress")
+        check("derived completion is not recommended again (manual in_progress does not reopen it)",
+              "ctf.network.smb-enumeration" not in ids(nxt["recommendations"]))
+        m.methodology_mark("ctf.network.ssh-enumeration", "in_progress", note="started by hand")
+        nxt = m.methodology_next(limit=20)
+        sshr = next(x for x in nxt["recommendations"] if x["id"] == "ctf.network.ssh-enumeration")
+        check("in-progress skills boosted", sshr["status"] == "in_progress")
         m.methodology_mark("ctf.network.smb-enumeration", "completed", note="done")
         m.methodology_mark("ctf.network.ssh-enumeration", "not_applicable", note="no time")
         m.methodology_mark("ctf.active-directory.ad-read-only-enumeration", "blocked", note="waiting for creds")

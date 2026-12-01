@@ -6,13 +6,18 @@ turns of input against the same process. tmux sessions are detached and
 outlive this Python process, so a long-running foothold survives an MCP
 server restart.
 
-Soft scope guard: if a session is active (session.py) with a pinned target,
-shell_send() flags (never blocks) commands that reference a different IPv4
-literal than the pinned target. Best-effort only — this is not a sandbox.
+OPT-IN since v1.0.1 (PENTEST_MCP_TOOL_GROUPS=shell): this is a LOCAL shell with
+the operator's privileges, not a sandbox and not a remote-execution adapter
+(remote Linux enumeration: tools/services/ssh_remote.py). Every line passes the
+central policy (config.policy_denial: scope is enforced in both modes for IPv4
+literals in the line; hostnames inside arbitrary shell text cannot be policed
+reliably). Input is redacted (registered secrets + credential patterns) before
+it reaches the trace.
 """
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import re
 import shlex
@@ -33,7 +38,7 @@ REGISTRY_PATH = Path(__file__).parent / "sessions" / "_shell_sessions.json"
 REGISTRY_PATH.parent.mkdir(exist_ok=True)
 
 TMUX_PREFIX = "pentestmcp_"
-IPV4_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+from config import IPV4_RE  # noqa: E402  (one strict IPv4 pattern, v1.0.1)
 
 
 def _load_registry() -> dict:
@@ -58,10 +63,10 @@ def _tokenize(input_text: str) -> list[str]:
 
 
 def _policy_denial(input_text: str) -> Optional[str]:
-    """Bugbounty-mode hard gate on shell input, using the SAME policy as the
-    subprocess runner (config.policy_denial) so the interactive shell can't be
-    used to route around scope/intrusive enforcement. Returns a denial reason or
-    None. CTF mode never denies here (see _scope_warning for the soft flag)."""
+    """Hard gate on shell input, using the SAME policy as the subprocess runner
+    (config.policy_denial, both modes since v1.0.1) so the interactive shell
+    can't be used to route around scope/intrusive enforcement. Returns a denial
+    reason or None."""
     return get_config().policy_denial(_tokenize(input_text))
 
 
@@ -84,6 +89,47 @@ def _scope_warning(input_text: str) -> Optional[str]:
 async def _capture_pane(tmux_name: str) -> str:
     result = await run_command(["tmux", "capture-pane", "-t", tmux_name, "-p", "-S", "-3000"], timeout=15)
     return result["stdout"]
+
+
+def _content_lines(captured: str) -> list[str]:
+    """Pane lines without the blank rows below the cursor (capture-pane always
+    returns the full screen height; counting those rows made the next read skip
+    output that later filled them — the v1.0.0 offset bug)."""
+    lines = captured.splitlines()
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return lines
+
+
+def _sig(line: str) -> str:
+    return hashlib.sha256(line.encode()).hexdigest()[:16]  # registry never stores pane text
+
+
+def new_output(captured: str, entry: dict) -> tuple[str, dict]:
+    """Output added since the last read, robust to `clear`/scroll.
+
+    The LAST content line is the live prompt (the operator types on it), so it
+    is never used as an anchor: the next read restarts at that line (showing
+    the command that completed it). The anchor is the last STABLE line, stored
+    only as a hash; if it is no longer where the offset says (clear, scroll,
+    history trim) it is searched for, and failing that the whole visible
+    content is returned — output is never silently dropped."""
+    lines = _content_lines(captured)
+    off = int(entry.get("last_capture_lines", 0))
+    sig = entry.get("last_line_sig")
+    if off == 0:
+        start = 0
+    elif sig is None:
+        start = off if off <= len(lines) else 0
+    elif off <= len(lines) and _sig(lines[off - 1]) == sig:
+        start = off
+    else:
+        hits = [i for i in range(len(lines) - 1, -1, -1) if _sig(lines[i]) == sig]
+        start = hits[0] + 1 if hits else 0
+    stable = max(0, len(lines) - 1)  # everything but the live prompt line
+    entry = {**entry, "last_capture_lines": stable,
+             "last_line_sig": _sig(lines[stable - 1]) if stable else None}
+    return "\n".join(lines[start:]), entry
 
 
 async def shell_open(label: str = "") -> dict:
@@ -156,27 +202,28 @@ async def shell_send(
 
     timed_out = False
     if wait_for:
-        pattern = re.compile(wait_for)
+        pattern = re.compile(wait_for, re.MULTILINE)  # ^/$ match per pane line
         deadline = time.monotonic() + timeout
         captured = await _capture_pane(tmux_name)
-        while not pattern.search(captured) and time.monotonic() < deadline:
+        # match only output produced since the last read (an old prompt in the
+        # scrollback must not satisfy the wait)
+        while not pattern.search(new_output(captured, entry)[0]) and time.monotonic() < deadline:
             await asyncio.sleep(0.5)
             captured = await _capture_pane(tmux_name)
-        timed_out = not pattern.search(captured)
+        timed_out = not pattern.search(new_output(captured, entry)[0])
     else:
         await asyncio.sleep(wait_seconds)
         captured = await _capture_pane(tmux_name)
 
-    lines = captured.splitlines()
-    new_lines = lines[entry["last_capture_lines"]:]
-    entry["last_capture_lines"] = len(lines)
+    text, entry = new_output(captured, entry)
     reg[session_id] = entry
     _save_registry(reg)
 
+    import redaction
     return {
         "status": "ok",
         "session_id": session_id,
-        "new_output": "\n".join(new_lines),
+        "new_output": redaction.redact_registered(text),
         "timed_out": timed_out,
         "scope_warning": warning,
     }
@@ -191,13 +238,12 @@ async def shell_read(session_id: str) -> dict:
         return {"status": "error", "message": f"No open shell session '{session_id}'."}
 
     captured = await _capture_pane(entry["tmux_name"])
-    lines = captured.splitlines()
-    new_lines = lines[entry["last_capture_lines"]:]
-    entry["last_capture_lines"] = len(lines)
+    text, entry = new_output(captured, entry)
     reg[session_id] = entry
     _save_registry(reg)
 
-    return {"status": "ok", "session_id": session_id, "new_output": "\n".join(new_lines)}
+    import redaction
+    return {"status": "ok", "session_id": session_id, "new_output": redaction.redact_registered(text)}
 
 
 async def shell_list() -> dict:

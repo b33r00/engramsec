@@ -87,7 +87,7 @@ async def snmp_enum(host: str, port: int = 161, community: Optional[str] = None,
         evidence.register_secret(sec)
     args = {"port": port, "community_supplied": bool(community), "v3_user": v3_user, "walk": walk,
             "version": version}
-    reason = await core.gate(host, port, tool)
+    reason = await core.gate(host, port, tool, protocol="udp")
     if reason:
         return core.denied(tool, host, port, args, reason, parent_run_id)
     hit = core.reuse(tool, host, port, "udp", args, secrets=(community, v3_auth_pass, v3_priv_pass),
@@ -103,14 +103,14 @@ async def snmp_enum(host: str, port: int = 161, community: Optional[str] = None,
 
     async def get(auth: list[str], oids: list[str]) -> dict:
         r = await core.run_external(tool, ["snmpget", "-t", "2", "-r", "1", *auth, addr, *oids],
-                                    target=host, timeout=timeout, secrets=secrets)
+                                    target=host, port=port, protocol="udp", timeout=timeout, secrets=secrets)
         ev.append(core.store_command(tool, target, r))
         return r
 
     # v3 engine discovery (credential-less USM discovery)
     r3 = await core.run_external(tool, ["snmpget", "-t", "2", "-r", "1", "-v3", "-l", "noAuthNoPriv",
                                         "-u", "discovery", addr, SYSTEM_OIDS["sysDescr"]],
-                                 target=host, timeout=timeout, secrets=secrets)
+                                 target=host, port=port, protocol="udp", timeout=timeout, secrets=secrets)
     ev.append(core.store_command(tool, target, r3))
     blob3 = (r3.get("stdout", "") + r3.get("stderr", "")).lower()
     v3_supported = any(x in blob3 for x in ("unknown user name", "unknownusername", "authorizationerror",
@@ -150,7 +150,7 @@ async def snmp_enum(host: str, port: int = 161, community: Optional[str] = None,
                 notes.append(core.missing_note("snmpwalk"))
                 break
             w = await core.run_external(tool, ["snmpwalk", "-t", "2", "-r", "1", *auth_used, addr, base],
-                                        target=host, timeout=timeout, secrets=secrets)
+                                        target=host, port=port, protocol="udp", timeout=timeout, secrets=secrets)
             ev.append(core.store_command(tool, target, w))
             rows += parse_lines(w.get("stdout", ""))
             if len(rows) >= max_rows:

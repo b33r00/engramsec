@@ -277,13 +277,13 @@ async def subdomain_enum(domain: str, resolve: bool = True, timeout: int = 180,
 
     wildcard = await _detect_wildcard(domain)
 
-    # build records; resolve only in-scope (or CTF) hosts
+    # build records; resolve only in-scope hosts (both modes since v1.0.1)
     records = []
     for host in sorted(sources):
         src = ",".join(sorted(sources[host]))
         status = get_config().scope_status(host)
         dns_records, ips = {}, []
-        actively = cfg.is_ctf or get_config().in_scope(host)
+        actively = get_config().in_scope(host)
         if resolve and actively:
             lk = await _lookup_core(domain, host, ["A", "AAAA", "CNAME"], timeout=15, gate=False)
             dns_records = lk["dns_records"]
@@ -433,7 +433,7 @@ async def dns_resolve(hosts, timeout: int = 60,
     cfg = get_config()
     to_resolve, skipped = [], []
     for h in norm:
-        if cfg.is_ctf or cfg.in_scope(h):
+        if cfg.in_scope(h):
             to_resolve.append(h)
         else:
             skipped.append(h)

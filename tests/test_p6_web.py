@@ -434,8 +434,14 @@ def test_correlation_evidence_trace():
         check("manual finding linked to endpoint", lk["linked"] == 1
               and eid in evidence.get_finding(f["finding_id"])["endpoint_ids"])
         vh = ws.endpoint_inventory("query", kind="vhost")
-        vshow = ws.endpoint_inventory("show", endpoint_id=vh["endpoints"][0]["endpoint_id"])
-        check("vhost service correlated (vhost_of)", vshow["chain"]["subdomain"]["vhost_of"] == LAB.base)
+        # v1.0.1: CTF scope is enforced — a discovered vhost name is recorded
+        # (vhosts + external refs) but never promoted to an authorized endpoint
+        import inventory as _inv
+        with _inv._locked(None, write=False) as _d:
+            vrec = dict((_d or {}).get("vhosts", {}))
+        check("vhost discovery recorded, labelled out_of_scope (not authorized)",
+              bool(vrec) and all(v["scope_status"] == "out_of_scope" for v in vrec.values())
+              and vh["total"] == 0, f"{vrec} {vh.get('total')}")
 
         # evidence immutability
         raw_files = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in (base / "raw").iterdir()}

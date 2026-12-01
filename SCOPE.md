@@ -87,8 +87,14 @@ stricter handling:
 - The active engagement is pinned per process. Another process changing the shared "current engagement" pointer cannot retarget this process's scope. `PENTEST_MCP_ENGAGEMENT=<slug>` pins parallel CLI runs explicitly.
 - Inline scopes (`--scope`, `session_start(scope=[…])`, `set_mode(scope=…)`) belong to the engagement that set them and are never inherited by another one.
 
-**CTF mode:** targets remain operator-trusted (`unscoped`), but if a scope
-file is loaded its explicit exclusions are still enforced.
+**CTF mode (enforced since v1.0.1):** the engagement's effective scope must
+authorize every target — the supplied target, an explicit `scope=[...]` list
+(exact hosts, `host:port` = TCP, `host:port/udp`), or a scope file;
+exclusions always win; no scope = nothing authorized. Scope hostnames are
+resolved once at `session_start` and recorded; at execution a hostname must
+resolve to a recorded or in-scope address (resolution never authorizes).
+See [SECURITY.md](SECURITY.md).
 
-**Legacy inline lists:** a bare domain keeps its historical meaning (the
-domain plus its subdomains). Scope **files** use the strict semantics above.
+**Legacy inline lists (bug bounty only):** a bare domain keeps its historical
+meaning (the domain plus its subdomains). CTF inline lists and all scope
+**files** use the strict semantics above.

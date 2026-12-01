@@ -73,8 +73,10 @@ SCHEMA = "pentest-mcp/scope/v1"
 DEFAULT_PORTS = {"http": 80, "https": 443, "ws": 80, "wss": 443}
 _LABEL = re.compile(r"^(?!-)[a-z0-9_-]{1,63}(?<!-)$")
 _BAD_AUTH = re.compile(r"[\\\s\x00-\x1f\x7f@]")
-_ALLOWED_ENTRY_KEYS = {"target", "host", "url", "ip", "cidr", "ports", "schemes", "rate_limit",
+_ALLOWED_ENTRY_KEYS = {"target", "host", "url", "ip", "cidr", "ports", "protocols", "schemes", "rate_limit",
                        "max_concurrency", "restrictions", "label", "notes"}
+PROTOCOLS = {"tcp", "udp"}
+_PROTO_SUFFIX = re.compile(r"^(?P<body>.+?)/(?P<proto>tcp|udp)$", re.I)
 _ALLOWED_RESTRICTIONS = {"methods", "forbid_tools", "allow_state_change"}
 _ALLOWED_TOP = {"program", "version", "defaults", "in_scope", "out_of_scope", "notes", "platform", "url"}
 
@@ -190,6 +192,7 @@ class Rule:
     url_wildcard: bool = False
     ports: Optional[frozenset] = None
     schemes: Optional[frozenset] = None   # protocol restriction (validated independently of ports)
+    protocols: Optional[frozenset] = None  # transport restriction (tcp/udp); None = any
     rate_limit: Optional[float] = None
     max_concurrency: Optional[int] = None
     restrictions: dict = field(default_factory=dict)
@@ -219,6 +222,8 @@ class Rule:
             d["ports"] = sorted(self.ports)
         if self.schemes:
             d["schemes"] = sorted(self.schemes)
+        if self.protocols:
+            d["protocols"] = sorted(self.protocols)
         if self.restrictions:
             d["restrictions"] = self.restrictions
         return d
@@ -229,7 +234,8 @@ class Rule:
                    net=ipaddress.ip_network(d["net"], strict=False) if d.get("net") else None,
                    scheme=d.get("scheme"), path=d.get("path"), url_wildcard=d.get("url_wildcard", False),
                    ports=frozenset(d["ports"]) if d.get("ports") else None,
-                   schemes=frozenset(d["schemes"]) if d.get("schemes") else None, rate_limit=d.get("rate_limit"),
+                   schemes=frozenset(d["schemes"]) if d.get("schemes") else None,
+                   protocols=frozenset(d["protocols"]) if d.get("protocols") else None, rate_limit=d.get("rate_limit"),
                    max_concurrency=d.get("max_concurrency"), restrictions=d.get("restrictions") or {},
                    label=d.get("label"))
 
@@ -273,8 +279,22 @@ def _host_or_wildcard(text: str, source: str, warnings: list) -> Rule:
     return Rule("host", source, host=h)
 
 
-def parse_entry(entry, warnings: list, legacy: bool = False) -> list[Rule]:
-    """One scope entry (string or mapping) -> one or more rules."""
+def _parse_protocols(v) -> Optional[frozenset]:
+    if v in (None, "", []):
+        return None
+    items = v if isinstance(v, (list, tuple, set)) else str(v).split(",")
+    out = frozenset(str(x).strip().lower() for x in items if str(x).strip())
+    if out - PROTOCOLS:
+        raise ScopeError(f"unsupported protocols {sorted(out - PROTOCOLS)} (tcp/udp only)")
+    return out or None
+
+
+def parse_entry(entry, warnings: list, legacy: bool = False, strict: bool = False) -> list[Rule]:
+    """One scope entry (string or mapping) -> one or more rules.
+
+    strict (CTF inline scope): exact hosts only (no implied subdomains), and an
+    entry that names ports authorizes TCP only unless it states a protocol
+    (`host:5000/udp`, or `protocols: [udp]` in a mapping)."""
     extra: dict = {}
     if isinstance(entry, dict):
         unknown = set(entry) - _ALLOWED_ENTRY_KEYS
@@ -293,7 +313,13 @@ def parse_entry(entry, warnings: list, legacy: bool = False) -> list[Rule]:
         raise ScopeError("empty scope entry")
     source = text
     ports = _parse_ports(extra.get("ports"))
+    protocols = _parse_protocols(extra.get("protocols"))
     rules: list[Rule] = []
+    if not re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", text):
+        m_proto = _PROTO_SUFFIX.match(text)
+        if m_proto:
+            text = m_proto.group("body")
+            protocols = (protocols or frozenset()) | frozenset({m_proto.group("proto").lower()})
 
     if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", text):
         p = urlsplit(text)
@@ -315,7 +341,7 @@ def parse_entry(entry, warnings: list, legacy: bool = False) -> list[Rule]:
             raise ScopeError(f"invalid port in {source!r}")
         if p.query or p.fragment:
             warnings.append(f"{source!r}: query/fragment ignored for matching")
-        if legacy:  # historical behaviour: URL in an inline list authorized its host
+        if legacy and not strict:  # historical behaviour: URL in an inline list authorized its host
             return [Rule("host", source, host=host) if not as_ip(host) else
                     Rule("ip", source, host=host, net=ipaddress.ip_network(host))]
         rules.append(Rule("url", source, host=host, scheme=scheme, path=_prefix_norm(p.path or "/"),
@@ -340,7 +366,7 @@ def parse_entry(entry, warnings: list, legacy: bool = False) -> list[Rule]:
         r = _host_or_wildcard(text, source, warnings)
         r.ports = ports
         rules.append(r)
-        if legacy and r.kind == "host":  # historical inline lists: domain + its subdomains
+        if legacy and not strict and r.kind == "host":  # historical inline lists: domain + its subdomains
             rules.append(Rule("wildcard", source, host=r.host, ports=ports))
     restr = extra.get("restrictions") or {}
     if set(restr) - _ALLOWED_RESTRICTIONS:
@@ -352,7 +378,11 @@ def parse_entry(entry, warnings: list, legacy: bool = False) -> list[Rule]:
         schemes = frozenset(str(x).lower() for x in extra["schemes"])
         if schemes - {"http", "https"}:
             raise ScopeError(f"unsupported schemes {sorted(schemes - {'http', 'https'})} in {source!r}")
+    if protocols is None and strict and ports:
+        protocols = frozenset({"tcp"})  # a port without a protocol is a TCP port (fail-closed)
     for r in rules:
+        if protocols is not None and r.kind != "url":
+            r.protocols = protocols
         if schemes is not None:
             if r.kind == "url" and r.scheme not in schemes:
                 raise ScopeError(f"{source!r}: URL scheme conflicts with schemes={sorted(schemes)}")
@@ -428,6 +458,7 @@ class Decision:
     rule: Optional[str] = None
     exclusion: Optional[str] = None
     ports: Optional[list] = None              # allowed ports at host level (None = any)
+    protocols: Optional[list] = None          # allowed transports at host level (None = any)
     excluded_ports: list = field(default_factory=list)
     path_restricted: bool = False             # host has path-level rules (allow or exclude)
     rate_limit: Optional[float] = None
@@ -484,7 +515,8 @@ class ScopePolicy:
         return None, sorted(set(excl_ports)), path_ex
 
     # ---- main decision ----
-    def check(self, target: str, port: Optional[int] = None, method: Optional[str] = None) -> Decision:
+    def check(self, target: str, port: Optional[int] = None, method: Optional[str] = None,
+              protocol: Optional[str] = None) -> Decision:
         if self.integrity_error:
             return Decision("out_of_scope", False, self.integrity_error)
         try:
@@ -521,6 +553,9 @@ class ScopePolicy:
                     continue
                 if r.schemes and t.scheme is not None and t.scheme not in r.schemes:
                     continue
+                proto = (protocol or ("tcp" if t.scheme else None))
+                if r.protocols and proto and proto.lower() not in r.protocols:
+                    continue
                 matched.append(r)
         if not matched:
             if host_level_url_only:
@@ -551,6 +586,9 @@ class ScopePolicy:
             ports = sorted(set().union(*port_sets))
         if t.port is None and ports is None and port_sets and len(port_sets) < len(host_rules):
             ports = None  # an unrestricted rule also matches
+        protocols = None
+        if host_rules and all(r.protocols for r in host_rules):
+            protocols = sorted(set().union(*[r.protocols for r in host_rules]))
         path_restricted = path_ex or any(r.kind == "url" and r.host_matches(t.host, t.ip) for r in self.allow) \
             or any(r.kind == "url" for r in matched)
         if method and restr.get("methods") and method.upper() not in restr["methods"]:
@@ -558,7 +596,7 @@ class ScopePolicy:
                                                    f"(allowed: {restr['methods']})", rule=matched[0].source,
                             restrictions=restr)
         return Decision("in_scope", True, f"matches in_scope rule {matched[0].source!r}", rule=matched[0].source,
-                        ports=ports, excluded_ports=excl_ports, path_restricted=path_restricted,
+                        ports=ports, protocols=protocols, excluded_ports=excl_ports, path_restricted=path_restricted,
                         rate_limit=min(rates) if rates else None, max_concurrency=min(concs) if concs else None,
                         restrictions=restr)
 
@@ -617,16 +655,79 @@ def parse_document(doc: dict, source: str = "file", sha256: Optional[str] = None
     return ScopePolicy(allow, deny, defaults, source, sha256, doc.get("program")), warnings
 
 
-def policy_from_list(entries: list) -> ScopePolicy:
-    """Legacy inline scope (session_start(scope=[...]) / --scope / config):
-    a bare domain keeps its historical meaning (domain + subdomains)."""
+def policy_from_list(entries: list, strict: bool = False) -> ScopePolicy:
+    """Inline scope (session_start(scope=[...]) / --scope / config).
+
+    Bug bounty (strict=False): a bare domain keeps its historical meaning
+    (domain + subdomains). CTF (strict=True, v1.0.1): exact hosts only, ports
+    restrict, a port without a protocol is TCP. Junk entries authorize nothing."""
     allow, warnings = [], []
     for e in entries or []:
         try:
-            allow.extend(parse_entry(e, warnings, legacy=True))
+            allow.extend(parse_entry(e, warnings, legacy=True, strict=strict))
         except ScopeError:
-            continue  # legacy lists were permissive about junk entries; junk authorizes nothing
+            continue
     return ScopePolicy(allow, [], source="inline")
+
+
+def validate_inline(entries: list, strict: bool = True) -> list[str]:
+    """Errors for an inline scope list (empty list = valid). CTF session_start
+    refuses invalid entries instead of silently dropping them."""
+    errors, warnings = [], []
+    for i, e in enumerate(entries or []):
+        try:
+            parse_entry(e, warnings, legacy=True, strict=strict)
+        except ScopeError as ex:
+            errors.append(f"scope[{i}] {e!r}: {ex}")
+    return errors
+
+
+# ====================================================================== name resolution (CTF)
+#
+# Resolution never AUTHORIZES anything. It only restricts: a hostname target
+# is usable at an execution boundary only when it resolves and EVERY address it
+# resolves to is either recorded for it at session_start (the operator-verified
+# association) or itself authorized by an IP/CIDR rule for the same port.
+
+RESOLVER = None            # test hook: callable(host) -> list[str]
+_RES_CACHE: dict = {}
+_RES_TTL = 60.0
+
+
+def resolve_host(host: str) -> list[str]:
+    """Addresses `host` resolves to (system resolver incl. /etc/hosts), [] if
+    it does not resolve. Cached briefly; IP literals return themselves."""
+    import socket
+    import time as _time
+    h = norm_host(host)
+    ip = as_ip(h)
+    if ip is not None:
+        return [str(ip)]
+    if RESOLVER is not None:
+        return sorted({str(as_ip(a) or a) for a in (RESOLVER(h) or [])})
+    hit = _RES_CACHE.get(h)
+    if hit and _time.monotonic() - hit[0] < _RES_TTL:
+        return list(hit[1])
+    try:
+        infos = socket.getaddrinfo(h, None, proto=socket.IPPROTO_TCP)
+        addrs = sorted({str(as_ip(i[4][0]) or i[4][0]) for i in infos})
+    except (socket.gaierror, UnicodeError, OSError):
+        addrs = []
+    _RES_CACHE[h] = (_time.monotonic(), addrs)
+    return list(addrs)
+
+
+def recorded_resolution(slug: Optional[str]) -> dict:
+    """{hostname: [ips]} recorded for the engagement at session_start."""
+    if not slug:
+        return {}
+    import session as sessionmod
+    try:
+        st = sessionmod._load_state(slug) or {}
+    except (OSError, ValueError):
+        return {}
+    rr = st.get("scope_resolution") or {}
+    return {norm_host(k): [str(x) for x in v] for k, v in rr.items() if isinstance(v, list)}
 
 
 # ====================================================================== per-engagement storage
@@ -726,8 +827,9 @@ def active_policy(cfg=None) -> tuple[Optional[ScopePolicy], str]:
         if pol is not None:
             return pol, f"file:{slug}"
     owner = getattr(cfg, "scope_owner", None)
+    strict = bool(getattr(cfg, "is_ctf", False))
     if cfg.scope and not (owner and owner != slug):
-        return policy_from_list(cfg.scope), "inline"
+        return policy_from_list(cfg.scope, strict=strict), "inline"
     # CTF: the engagement's persisted effective scope (session_start pins the
     # supplied target, /32 or /128, into state.json). Without this a fresh
     # process (resume, CLI, auto-checkpoint) saw no scope at all: evidence was
@@ -737,10 +839,39 @@ def active_policy(cfg=None) -> tuple[Optional[ScopePolicy], str]:
     if slug and getattr(cfg, "is_ctf", False):
         saved = _engagement_state_scope(slug)
         if saved:
-            return policy_from_list(saved), "inline"
+            return policy_from_list(saved, strict=True), "inline"
     if owner and owner != slug:
         return None, f"inline scope belongs to engagement {owner!r}, not {slug!r}"
     return None, "none"
+
+
+def active_inline_entries(cfg=None) -> Optional[list]:
+    """The inline entry list behind active_policy() (None for file scopes / no scope)."""
+    import session as sessionmod
+    from config import get_config
+    cfg = cfg or get_config()
+    slug = sessionmod.get_current_engagement()
+    if slug and load_engagement_policy(slug) is not None:
+        return None
+    owner = getattr(cfg, "scope_owner", None)
+    if cfg.scope and not (owner and owner != slug):
+        return [str(e) for e in cfg.scope]
+    if slug and getattr(cfg, "is_ctf", False):
+        return _engagement_state_scope(slug) or None
+    return None
+
+
+def scope_identity(entries: list, strict: bool) -> dict:
+    """Hash identity of an inline scope: v2 = the canonical ENTRY LIST (stable
+    across engine versions); legacy = v1.0.0's normalized-rules hash, kept so a
+    checkpoint written by v1.0.0 for the very same list is recognised."""
+    canon = json.dumps({"schema": "pentest-mcp/inline-scope/v2", "strict": bool(strict),
+                        "entries": sorted({str(e).strip() for e in entries})}, sort_keys=True,
+                       separators=(",", ":"))
+    legacy_pol = policy_from_list(entries, strict=False).to_normalized()
+    legacy = json.dumps(legacy_pol, separators=(",", ":"), ensure_ascii=False, default=str)  # == v1.0.0
+    return {"sha256": hashlib.sha256(canon.encode()).hexdigest(),
+            "legacy_sha256": hashlib.sha256(legacy.encode()).hexdigest()}
 
 
 def _engagement_state_scope(slug: str) -> list:
@@ -844,11 +975,14 @@ def scope_summary(engagement: Optional[str] = None) -> dict:
             "integrity_error": full.get("integrity_error")}
 
 
-def scope_check(target: str, port: Optional[int] = None, method: Optional[str] = None) -> dict:
-    """Explain the central decision for one target (what every tool will get)."""
+def scope_check(target: str, port: Optional[int] = None, method: Optional[str] = None,
+                protocol: Optional[str] = None, resolve: bool = False) -> dict:
+    """Explain the central decision for one target (what every tool will get).
+    With resolve=True (CTF) the execution-boundary decision is shown, including
+    the hostname -> address association check (one local name lookup)."""
     from config import get_config
     cfg = get_config()
-    d = cfg.scope_check(target, port, method)
+    d = cfg.authorize(target, port, protocol, method) if resolve else cfg.scope_check(target, port, method, protocol)
     pol, origin = active_policy(cfg)
-    return {"status": "ok", "target": target, "port": port, "method": method, "mode": cfg.mode,
-            "policy_origin": origin, **d.to_dict()}
+    return {"status": "ok", "target": target, "port": port, "protocol": protocol, "method": method,
+            "mode": cfg.mode, "policy_origin": origin, "execution_check": bool(resolve), **d.to_dict()}

@@ -108,6 +108,9 @@ async def vhost_enum(url: str, domain: Optional[str] = None, wordlist: Optional[
 
     cfg = get_config()
     names = _vhost_candidates(domain, wordlist, candidates, max_candidates)
+    # CTF: candidate names are only Host headers sent to the already-gated,
+    # in-scope address (the connection target is checked below); they are not
+    # new targets and are never authorized for direct use.
     in_scope = [n for n in names if cfg.is_ctf or cfg.in_scope(n)]
     skipped = [n for n in names if n not in in_scope]
 

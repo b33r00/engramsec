@@ -43,7 +43,8 @@ import session as sessionmod
 from config import get_config
 
 ROOT = Path(__file__).resolve().parent / "methodology"
-STATUSES = ("not_started", "in_progress", "completed", "not_applicable", "blocked")
+STATUSES = ("not_started", "in_progress", "partially_completed", "completed", "not_applicable", "blocked")
+MANUAL_TERMINAL = ("completed", "not_applicable", "blocked")
 REQUIRED_SECTIONS = ["Objectives", "Enumeration steps", "Expected observations", "Evidence requirements",
                      "False positives", "Reuse existing artifacts", "Follow-up"]
 MAX_SKILL_BYTES = 4096
@@ -61,7 +62,25 @@ KNOWN_TOOLS = {
     "trace_summary", "trace_resume", "artifact_list", "artifact_search", "artifact_read", "artifact_metadata",
     "asset_show", "shell_open", "shell_send", "shell_read", "shell_list", "shell_close",
     "methodology_list", "methodology_show", "methodology_next", "methodology_status", "methodology_mark",
+    "ssh_authenticated_enum",
 }
+# opt-in MCP tool groups (registered only with PENTEST_MCP_TOOL_GROUPS=shell)
+OPTIONAL_TOOLS = {"shell_open", "shell_send", "shell_read", "shell_list", "shell_close"}
+# MCP tool name -> trace tool label, where they differ
+TRACE_TOOL = {"nmap_scan": "nmap"}
+_SCANNERS = {"scan_quick", "scan_tcp", "scan_udp"}
+# trace tools that perform the same operation as an action's tool
+EQUIVALENT_TOOLS = {"scan_quick": {"nmap", "scan_tcp"}, "scan_tcp": {"nmap", "scan_quick"}}
+
+
+def _auth_enum_complete(ev: dict) -> bool:
+    """ssh_authenticated_enum is complete for linux-host-enumeration only when
+    the basic read-only profile (identity, system, session, sudo) was covered."""
+    from tools.services.ssh_remote import PROFILES
+    return set(PROFILES["basic"]) <= set((ev.get("args") or {}).get("checks") or [])
+
+
+COMPLETION_RULES = {"ssh_authenticated_enum": _auth_enum_complete}
 WEB_NAMES = {"http", "https", "http-alt", "http-proxy", "https-alt", "ssl/http", "http?", "https?",
              "ssl/https", "http-mgmt", "www", "upnp"}
 ENDPOINT_CLASSES = {
@@ -297,6 +316,24 @@ class Context:
             if e.get("kind") == "execution" and e.get("status") == "ran":
                 self.ran.setdefault(e["tool"], []).append(e)
         self.status = load_status(engagement)
+        self.engagement = engagement
+        try:
+            with si._locked(engagement, write=False) as d:
+                self.si_data = dict(d or {})
+        except Exception:  # noqa: BLE001
+            self.si_data = {}
+        self.all_exec = [e for e in self.events if e.get("kind") == "execution"]
+
+    def endpoint(self, host: Optional[str], port=None) -> tuple:
+        """Canonical (endpoint, port) — hostname aliases and their IP are one."""
+        import service_inventory as si
+        if not host:
+            return (None, port)
+        try:
+            key, _ = si.canonical_host(str(host), self.si_data, self.engagement)
+        except Exception:  # noqa: BLE001
+            key = str(host).lower()
+        return (key, int(port) if port not in (None, "") else None)
 
     # ---- helpers ----
     ignore_scope = False  # relevance probe only (fail-closed reporting); never used to recommend
@@ -304,7 +341,9 @@ class Context:
     def in_scope(self, host: str) -> bool:
         if self.ignore_scope:
             return True
-        return self.cfg.is_ctf or (bool(self.scope) and self.cfg.in_scope(host))
+        # both modes are enforced (v1.0.1): the central decision covers inline,
+        # persisted CTF and file scopes; out-of-scope targets are never recommended
+        return self.cfg.in_scope(host)
 
     def http_targets(self) -> list[dict]:
         out, seen = [], set()
@@ -647,6 +686,99 @@ def _existing(ctx: Context, tool: str, t: dict) -> list[dict]:
     return out
 
 
+def _event_endpoint(ctx: Context, ev: dict) -> tuple:
+    import scope as scopemod
+    tgt = str(ev.get("target") or "")
+    try:
+        t = scopemod.parse_target(tgt)
+        return ctx.endpoint(t.host, t.port)
+    except (scopemod.ScopeError, ValueError):
+        return ctx.endpoint(tgt, None)
+
+
+def derive_progress(sk: dict, ctx: Context, targets: Optional[list] = None) -> dict:
+    """Methodology state DERIVED from the execution trace (v1.0.1). A target is
+    covered only by a SUCCESSFUL run of one of the skill's tools against the
+    same canonical endpoint (and port, when both are known) that also meets the
+    tool's completion rule. Status: completed (every target covered) |
+    partially_completed (some covered, or a run that did not meet the rule) |
+    in_progress (attempted, nothing succeeded yet) | blocked (every attempt was
+    denied by policy) | not_started. One command never completes a branch that
+    has other targets."""
+    m = sk["meta"]
+    # only the skill's PRIMARY operations (its actions, plus declared
+    # equivalents) complete it — supporting tools such as ssh_enum for
+    # linux-host-enumeration never do
+    groups = []  # one tool-set per applicable action: EVERY action must succeed per target
+    for a in m.get("actions", []):
+        if a.get("when"):
+            try:
+                if evaluate(a["when"], ctx).ok is False:
+                    continue
+            except MethodologyError:
+                continue
+        g = {TRACE_TOOL.get(a["tool"], a["tool"])} | EQUIVALENT_TOOLS.get(a["tool"], set())
+        if g not in groups:
+            groups.append(g)
+    tools = set().union(*groups) if groups else set()
+    evs = [e for e in ctx.all_exec if e.get("tool") in tools]
+    if not evs:
+        return {"status": "not_started", "covered": [], "pending": [t.get("evidence") for t in targets or []][:5],
+                "runs": []}
+    tlist = targets or [{}]
+    covered, partial, pending, runs = [], [], [], []
+    denied_only = True
+    for t in tlist:
+        want = ctx.endpoint(t.get("host"), t.get("port")) if t else (None, None)
+        mine = []
+        for e in evs:
+            if t:
+                eh, ep = _event_endpoint(ctx, e)
+                if eh != want[0] or (want[1] is not None and ep is not None and ep != want[1]):
+                    continue
+            mine.append(e)
+        label = t.get("evidence") or t.get("url") or t.get("host") or "engagement"
+        ok = [e for e in mine if e.get("status") == "ran"
+              and COMPLETION_RULES.get(e.get("tool"), lambda _e: True)(e)]
+        weak = [e for e in mine if e.get("status") == "ran" and e not in ok]
+        done_groups = [g for g in groups if any(e.get("tool") in g for e in ok)]
+        if ok and len(done_groups) < len(groups):  # some of the skill's operations still open
+            weak, ok = weak + ok, []
+        if any(e.get("status") != "denied" for e in mine) or not mine:
+            denied_only = denied_only and bool(mine) and all(e.get("status") == "denied" for e in mine)
+        if ok:
+            covered.append(label)
+            runs.append(ok[-1]["run_id"])
+        elif weak:
+            partial.append(label)
+            runs.append(weak[-1]["run_id"])
+        else:
+            pending.append(label)
+    if covered and not partial and not pending:
+        status = "completed"
+    elif covered or partial:
+        status = "partially_completed"
+    elif denied_only:
+        status = "blocked"
+    elif any(e.get("status") in ("failed", "timeout", "error", "missing_dependency") for e in evs):
+        status = "in_progress"
+    else:
+        status = "not_started"
+    return {"status": status, "covered": covered[:10], "partial": partial[:10], "pending": pending[:10],
+            "runs": runs[-5:]}
+
+
+def effective_status(stored: dict, derived: dict) -> tuple[str, str]:
+    """(status, source). A manual terminal mark wins; otherwise the trace
+    decides; a manual in_progress is kept while nothing has run yet."""
+    st = (stored or {}).get("status", "not_started")
+    if st in MANUAL_TERMINAL:
+        return st, "manual"
+    if derived["status"] != "not_started":
+        return derived["status"], "derived"
+    return st, ("manual" if st != "not_started" else "derived")
+
+
 def _recommend_skill(sk: dict, ctx: Context) -> dict:
     """Evaluate one skill against the context -> classification + payload."""
     m = sk["meta"]
@@ -670,8 +802,13 @@ def _recommend_skill(sk: dict, ctx: Context) -> dict:
             return {"class": "out_of_scope", "id": sid,
                     "excluded": [t.get("evidence") for t in trig.excluded[:5]]}
         return {"class": "irrelevant", "id": sid}
+    prog = derive_progress(sk, ctx, trig.targets)
+    st, st_src = effective_status(ctx.status.get(sid) or {}, prog)
     if st in ("completed", "not_applicable"):
-        return {"class": "done", "id": sid, "status": st}
+        return {"class": "done", "id": sid, "status": st, "status_source": st_src}
+    if st == "blocked" and st_src == "derived":
+        return {"class": "blocked", "id": sid, "reason": "every attempt so far was denied by policy/scope",
+                "status_source": "derived"}
     if st == "blocked":
         return {"class": "blocked", "id": sid, "reason": (ctx.status.get(sid) or {}).get("note") or "marked blocked"}
     missing, confirm = [], []
@@ -684,7 +821,12 @@ def _recommend_skill(sk: dict, ctx: Context) -> dict:
     if missing:
         return {"class": "prereq", "id": sid, "missing_prerequisites": missing}
     targets = trig.targets
+    if prog["status"] == "partially_completed" and targets:  # only what is still open
+        done_labels = set(prog["covered"])
+        targets = [t for t in targets if (t.get("evidence") or t.get("url") or t.get("host")) not in done_labels] \
+            or targets
     actions = []
+    scope_notes = []
     for a in m.get("actions", []):
         if a.get("when") and evaluate(a["when"], ctx).ok is False:
             continue
@@ -695,6 +837,20 @@ def _recommend_skill(sk: dict, ctx: Context) -> dict:
             prev = _existing(ctx, a["tool"], t) if t else []
             act = {"tool": a["tool"], "suggested_call": f"{a['tool']}({call})", "why": a.get("why"),
                    "target": t.get("url") or (f"{t.get('host')}:{t.get('port')}" if t.get("port") else t.get("host"))}
+            if a["tool"] in OPTIONAL_TOOLS:
+                act["requires"] = "opt-in tool group: PENTEST_MCP_TOOL_GROUPS=shell (local shell, not remote)"
+            if a["tool"] in _SCANNERS and t.get("host"):
+                d = ctx.cfg.scope_check(t["host"])
+                if d.allowed and d.ports:  # a full/top-N scan would be denied: suggest the authorized ports
+                    ports = ",".join(map(str, d.ports[:50]))
+                    act = {"tool": "nmap_scan", "suggested_call": f"nmap_scan(target='{t['host']}', ports='-p {ports}')",
+                           "why": f"scope authorizes only {ports}"
+                                  f"{'/' + ','.join(d.protocols) if d.protocols else ''} on {t['host']}",
+                           "target": t["host"], "scope_adjusted": True}
+                    prev = _existing(ctx, "nmap", t)
+                    if prev:
+                        act["existing_artifacts"] = prev
+                    scope_notes.append(act["why"])
             if prev:
                 act["existing_artifacts"] = prev
                 act["advice"] = ("already run against this target — review the existing artifacts "
@@ -705,7 +861,9 @@ def _recommend_skill(sk: dict, ctx: Context) -> dict:
     score = int(m.get("priority", 50)) + (25 if st == "in_progress" else 0) - \
         (10 * sum(1 for a in actions if a.get("existing_artifacts")))
     return {"class": "recommend", "id": sid, "name": m["name"], "category": sk["entry"].get("category"),
-            "status": st, "risk_level": m.get("risk_level"), "score": score,
+            "status": st, "status_source": st_src,
+            "progress": {k: prog[k] for k in ("covered", "partial", "pending") if prog.get(k)},
+            "risk_level": m.get("risk_level"), "score": score,
             "why": trig.reasons[:5] or ["applicable in this mode"],
             "targets": [t.get("evidence") for t in targets[:5]], "actions": actions[:6],
             "needs_confirmation": [c for c in confirm if c],
@@ -814,6 +972,7 @@ def methodology_status(skill_id: Optional[str] = None, category: Optional[str] =
     except evidence.EvidenceError:
         findings = []
     rows, counts = [], {s: 0 for s in STATUSES}
+    sctx = Context(engagement)  # derived progress (v1.0.1) needs services/trace/aliases
     for sid, sk in skills.items():
         m = sk["meta"]
         if skill_id and sid != skill_id:
@@ -823,20 +982,28 @@ def methodology_status(skill_id: Optional[str] = None, category: Optional[str] =
         if category and sk["entry"].get("category") != category:
             continue
         rec = stored.get(sid) or {}
-        st = rec.get("status", "not_started")
-        counts[st] += 1
+        trig_targets = []
+        try:
+            trig_targets = evaluate(m.get("triggers", True), sctx).targets
+        except MethodologyError:
+            pass
+        prog = derive_progress(sk, sctx, trig_targets)
+        st, st_src = effective_status(rec, prog)
+        counts[st] = counts.get(st, 0) + 1
         tools = set(m.get("mcp_tools", [])) - {"artifact_list", "artifact_search", "artifact_read",
                                                 "artifact_metadata", "service_inventory", "endpoint_inventory",
                                                 "finding_list", "finding_show", "trace_list", "trace_show"}
         runs = [e for e in events if e.get("tool") in tools and e.get("kind") == "execution"]
         rel_f = [f for f in findings if f.get("tool") in tools]
-        row = {"id": sid, "name": m.get("name"), "status": st, "updated_at": rec.get("updated_at"),
-               "note": rec.get("note"),
+        row = {"id": sid, "name": m.get("name"), "status": st, "status_source": st_src,
+               "stored_status": rec.get("status", "not_started"),
+               "progress": {k: prog[k] for k in ("covered", "partial", "pending", "runs") if prog.get(k)},
+               "updated_at": rec.get("updated_at"), "note": rec.get("note"),
                "activity": {"tool_runs": len(runs), "last_run": runs[-1]["run_id"] if runs else None,
                             "related_findings": len(rel_f), "linked_findings": rec.get("finding_refs", [])[-5:],
                             "linked_runs": rec.get("run_refs", [])[-5:]}}
         if st == "not_started" and runs:
-            row["hint"] = "tools of this skill already ran — consider methodology_mark(in_progress/completed)"
+            row["hint"] = "tools ran but none succeeded against this skill's targets"
         if skill_id:
             row["history"] = rec.get("history", [])[-20:]
         rows.append(row)

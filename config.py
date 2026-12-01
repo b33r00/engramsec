@@ -6,7 +6,10 @@ Resolution order (lowest -> highest precedence):
 Mode semantics
 --------------
 ctf (default)  aggressive: full port ranges, no rate limiting, intrusive
-               templates allowed, flag extraction active, scope not enforced.
+               templates allowed, flag extraction active. Scope IS enforced
+               (v1.0.1): the engagement's effective scope — exact hosts/IPs,
+               explicit ports and protocols — must authorize every target;
+               no scope = nothing authorized.
 bugbounty      polite: scope validation enforced (empty scope = everything
                denied), intrusive actions denied, enumeration only, optional
                rate limiting.
@@ -61,7 +64,10 @@ INTRUSIVE_MARKERS = [
 # turn it intrusive.
 NUCLEI_INTRUSIVE_FLAGS = ["-itags", "intrusive", "fuzzing", "-dast", "cve,sqli"]
 
-IPV4_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+# an IPv4 literal, never a fragment of a longer dotted number (SNMP OIDs such as
+# 1.3.6.1.2.1.1.1.0, version strings) and only valid octets (v1.0.1)
+_OCTET = r"(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)"
+IPV4_RE = re.compile(r"(?<![\d.])" + _OCTET + r"(?:\." + _OCTET + r"){3}(?![\d.]*\d)(?!\.\d)")
 
 # --- nmap flag policy for bugbounty mode (DEFAULT-DENY allowlist) ---
 # In bugbounty mode nmap may only use these flags; anything else (intrusive NSE
@@ -161,50 +167,72 @@ class Config:
 
     # ---- scope ----
 
-    def scope_check(self, target: Optional[str], port: Optional[int] = None, method: Optional[str] = None):
+    def scope_check(self, target: Optional[str], port: Optional[int] = None, method: Optional[str] = None,
+                    protocol: Optional[str] = None):
         """THE central scope decision (scope.py engine) used by every gate.
 
-        bugbounty: the engagement's scope file (or its own inline scope) must
-                   authorize the target — missing/invalid scope fails closed.
-        ctf:       operator-trusted (status 'unscoped'), EXCEPT explicit
-                   exclusions of a loaded scope file, which always win."""
+        Both modes are enforced (v1.0.1). bugbounty: the engagement's scope
+        file (or its own inline scope) must authorize the target. ctf: the
+        engagement's persisted effective scope (exact hosts/IPs, explicit
+        ports and protocols, exclusions win) must authorize it. No scope at
+        all fails closed in both modes. This is a pure policy decision with no
+        name resolution; execution boundaries call authorize()."""
         import scope as scopemod
         if not target:
             return scopemod.Decision("out_of_scope", False, "no target given")
         pol, origin = scopemod.active_policy(self)
-        if self.is_ctf:
-            if pol is not None and origin.startswith("file:"):
-                ex = pol.is_excluded(target, port)
-                if ex:
-                    return scopemod.Decision("excluded", False, f"{target!r} is explicitly excluded by "
-                                                                f"out_of_scope rule {ex!r}", exclusion=ex)
-            if pol is not None:
-                # the engagement's effective scope (the supplied target, or a
-                # scope file) LABELS matching targets in_scope. CTF enforcement is
-                # unchanged: no path/port/rate restrictions are carried over and
-                # anything else stays allowed as operator-trusted 'unscoped'.
-                d = pol.check(target, port, method)
-                if d.allowed:
-                    return scopemod.Decision("in_scope", True, f"ctf mode: matches the engagement scope "
-                                                               f"({d.rule or origin})", rule=d.rule)
-            return scopemod.Decision("unscoped", True, "ctf mode: operator-trusted target")
         if pol is None:
+            if self.is_ctf:
+                return scopemod.Decision("out_of_scope", False,
+                                         "ctf mode requires an engagement scope; nothing is authorized yet "
+                                         "(start one with session_start(target=..., scope=[...])) — fail-closed.")
             why = origin if "belongs to" in origin else "no scope defined"
             return scopemod.Decision("out_of_scope", False,
                                      f"bugbounty mode requires a non-empty scope; nothing is in scope yet ({why}).")
-        d = pol.check(target, port, method)
+        d = pol.check(target, port, method, protocol)
         if pol.empty and not d.allowed and "fail-closed" in d.reason:
-            d.reason = "bugbounty mode requires a non-empty scope; nothing is in scope yet."
+            d.reason = (f"{self.mode} mode requires a non-empty scope; nothing is in scope yet.")
+        return d
+
+    def authorize(self, target: Optional[str], port: Optional[int] = None, protocol: Optional[str] = None,
+                  method: Optional[str] = None):
+        """Execution-boundary decision: scope_check() plus, in CTF mode, the
+        hostname -> address association. A hostname target must resolve, and
+        every address it resolves to must be recorded for it at session_start
+        or be authorized itself (same port/protocol). Resolution only ever
+        restricts; it never adds authorization."""
+        import scope as scopemod
+        import session as sessionmod
+        d = self.scope_check(target, port, method, protocol)
+        if not d.allowed or not self.is_ctf:
+            return d
+        try:
+            t = scopemod.parse_target(target, port)
+        except (scopemod.ScopeError, ValueError) as e:
+            return scopemod.Decision("out_of_scope", False, f"invalid target {target!r}: {e}")
+        if t.net is not None or t.ip is not None:
+            return d
+        addrs = scopemod.resolve_host(t.host)
+        if not addrs:
+            return scopemod.Decision("out_of_scope", False,
+                                     f"{t.host!r} does not resolve — unresolvable targets are refused (fail-closed)")
+        assoc = scopemod.recorded_resolution(sessionmod.get_current_engagement()).get(t.host) or []
+        for a in addrs:
+            if a in assoc:
+                continue
+            da = self.scope_check(a, t.port, None, protocol)
+            if not da.allowed:
+                return scopemod.Decision(
+                    "out_of_scope", False,
+                    f"{t.host!r} resolves to {a}, which is neither recorded for it at session_start "
+                    f"({', '.join(assoc) or 'none recorded'}) nor itself in scope — resolution never "
+                    "expands authorization (fail-closed)")
         return d
 
     def scope_status(self, target: Optional[str]) -> str:
-        """Label a target's scope relationship for result output. CTF mode does
-        not enforce scope: a target matching the engagement's effective scope
-        (the supplied target host, or a scope file) is 'in_scope'; anything else
-        is 'unscoped' (honest — we don't claim a discovered CNAME destination is
-        in scope just because CTF trusts the operator) unless a loaded scope
-        file explicitly excludes it. Bugbounty
-        mode returns 'in_scope' / 'out_of_scope' (explicit exclusions included)."""
+        """Label a target's scope relationship for result output: 'in_scope' or
+        'out_of_scope' (explicit exclusions included), in both modes. A legacy
+        'unscoped' status is only kept for compatibility with old decisions."""
         d = self.scope_check(target)
         if d.status == "unscoped":
             return "unscoped"
@@ -271,14 +299,19 @@ class Config:
         target: Optional[str] = None,
         intrusive: Optional[bool] = None,
         check_scope: bool = True,
+        port: Optional[int] = None,
+        protocol: Optional[str] = None,
     ) -> Optional[str]:
         """The single mode-enforcement check shared by the subprocess runner AND
         the interactive shell, so neither can bypass the other's policy. Returns
         a human-readable denial reason, or None to allow.
 
-        CTF mode allows everything. Bugbounty mode: blocks intrusive commands,
-        and (when check_scope) enforces scope against the explicit `target` plus
-        any IPv4 literal in the command tokens.
+        Bugbounty mode blocks intrusive commands. Both modes (when check_scope)
+        enforce scope against the explicit `target` plus any IPv4 literal in
+        the command tokens, at the ports/protocols the command will really
+        touch (explicit `port`/`protocol`, the target's own port, or the
+        nmap/rustscan/masscan port flags). A port-restricted host is refused
+        when the command's ports cannot be determined.
 
         check_scope=False is for DNS enumeration, which enforces its own
         domain-level scope at the call site and then talks to nameserver IPs
@@ -298,21 +331,43 @@ class Config:
             candidates.append(target)
         import scope as scopemod
         try:
-            target_host = scopemod.parse_target(target).host if target else None
+            tparsed = scopemod.parse_target(target) if target else None
         except (scopemod.ScopeError, ValueError):
-            target_host = None
+            tparsed = None
+        target_host = tparsed.host if tparsed else None
         # IPs embedded in the command (other than the already-checked target host)
-        candidates.extend(ip for ip in IPV4_RE.findall(" ".join(map(str, cmd))) if ip != target_host)
+        candidates.extend(ip for ip in dict.fromkeys(IPV4_RE.findall(" ".join(map(str, cmd))))
+                          if ip != target_host)
+        cmd_ports, cmd_protos = command_ports(cmd)
+        if port is not None:
+            ports = {int(port)}
+        elif tparsed is not None and tparsed.port is not None:
+            ports = {int(tparsed.port)}
+        else:
+            ports = cmd_ports
+        protos = {protocol.lower()} if protocol else (cmd_protos or {"tcp"})
         for cand in candidates:
-            d = self.scope_check(cand)
+            d = self.authorize(cand, None, None)
+            if d.allowed and (d.ports is not None or d.protocols is not None):
+                if ports is None:
+                    d = scopemod.Decision("out_of_scope", False,
+                                          f"{cand!r} is authorized only for {', '.join(map(str, d.ports or []))}"
+                                          f"{'/' + ','.join(d.protocols) if d.protocols else ''} and the "
+                                          "command's ports cannot be determined (fail-closed)")
+                else:
+                    for p_ in sorted(ports):
+                        bad = next((pr for pr in sorted(protos)
+                                    if not self.scope_check(cand, p_, None, pr).allowed), None)
+                        if bad:
+                            d = scopemod.Decision("out_of_scope", False,
+                                                  f"{cand!r} {bad.upper()}/{p_} is not authorized "
+                                                  f"(allowed: {', '.join(map(str, d.ports or ['any']))}"
+                                                  f"{' ' + '/'.join(d.protocols) if d.protocols else ''})")
+                            break
             if not d.allowed:
-                if self.is_ctf:
+                if d.status == "excluded" or "non-empty scope" in d.reason or "requires an engagement scope" in d.reason:
                     return d.reason
-                if d.status == "excluded":
-                    return d.reason
-                if "non-empty scope" in d.reason:
-                    return d.reason
-                return f"target {cand!r} is out of scope for bugbounty mode. ({d.reason})"
+                return f"target {cand!r} is out of scope for {self.mode} mode. ({d.reason})"
             forbid = (d.restrictions or {}).get("forbid_tools") or []
             if cmd and Path(str(cmd[0])).name in forbid:
                 return f"tool {Path(str(cmd[0])).name!r} is forbidden for {cand!r} by the scope file"
@@ -338,7 +393,7 @@ class Config:
             "mode": self.mode,
             "scope": self.scope,
             "scope_policy": scope_info,
-            "scope_enforced": self.is_bugbounty,
+            "scope_enforced": True,
             "intrusive_allowed": self.intrusive_allowed,
             "flag_extraction_on": self.flag_extraction_on,
             "rate_limit": self.rate_limit,
@@ -378,6 +433,68 @@ def _as_network(value: str):
         return ipaddress.ip_network(value, strict=False)
     except ValueError:
         return None
+
+
+_PORT_SCANNERS = {"nmap", "rustscan", "masscan"}
+
+
+def _expand_ports(spec: str) -> Optional[set]:
+    out: set = set()
+    for part in spec.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        part = re.sub(r"^[TUSP]:", "", part, flags=re.I)
+        if part == "-":
+            return None
+        if "-" in part:
+            a, _, b = part.partition("-")
+            a = int(a) if a else 1
+            b = int(b) if b else 65535
+            if not (1 <= a <= b <= 65535):
+                return None
+            out |= set(range(a, b + 1))
+        elif part.isdigit():
+            out.add(int(part))
+        else:
+            return None  # service names etc.: unknown set
+    return out or None
+
+
+def command_ports(cmd: list) -> tuple[Optional[set], Optional[set]]:
+    """(ports, protocols) a port scanner command will touch; (None, None) when
+    unknown (nmap's implicit top-1000, --top-ports, -F, service names...)."""
+    if not cmd:
+        return None, None
+    prog = Path(str(cmd[0])).name
+    if prog not in _PORT_SCANNERS:
+        return None, None
+    argv = [str(c) for c in cmd[1:]]
+    spec, protos = None, set()
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if prog == "nmap" and a.startswith("-s") and len(a) >= 3 and not a.startswith("--"):
+            protos |= {"udp"} if "U" in a[2:] else set()
+            protos |= {"tcp"} if any(c in a[2:] for c in "STAWMFXNV") else set()
+        if a in ("-p", "--ports", "--port", "-ports") and i + 1 < len(argv):
+            spec = argv[i + 1]
+            i += 2
+            continue
+        if a.startswith("-p") and len(a) > 2 and not a.startswith("--") and prog == "nmap":
+            spec = a[2:]
+        elif a.startswith("--ports=") or a.startswith("--port="):
+            spec = a.split("=", 1)[1]
+        i += 1
+    if prog == "nmap" and spec is not None and re.search(r"(?i)\bU:", spec):
+        protos.add("udp")
+    if prog == "nmap" and not protos:
+        protos = {"tcp"}
+    if prog in ("rustscan", "masscan") and not protos:
+        protos = {"tcp"}
+    if spec is None:
+        return None, protos or None
+    return _expand_ports(spec), protos or None
 
 
 def scope_entry(target: str) -> str:

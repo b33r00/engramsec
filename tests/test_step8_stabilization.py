@@ -109,8 +109,8 @@ def test_ctf_scope_identity():
         check("127.0.0.1 is in_scope (live process)", cfg.scope_status("127.0.0.1") == "in_scope")
         check("lab URL is in_scope", cfg.scope_status(LAB.base + "/backup.zip") == "in_scope")
         other = cfg.scope_check("10.9.9.9")
-        check("other host stays operator-trusted 'unscoped' (CTF not enforced)",
-              other.status == "unscoped" and other.allowed)
+        check("other host is out_of_scope and denied (v1.0.1: CTF scope enforced)",
+              other.status == "out_of_scope" and not other.allowed)
         before = E.scope_ref()
         check("scope hash present", bool(before.get("sha256")))
         eg.fresh_process()
@@ -160,7 +160,9 @@ def test_resume_no_false_scope_change():
               (r.get("scope_check") or {}).get("match") is True
               and (r.get("scope_check") or {}).get("current_sha256"), str(r.get("scope_check")))
         # a REAL scope change: the operator widens the CTF scope
-        sessionmod.session_start("res", "127.0.0.1", scope=["10.10.10.0/24"])
+        # (v1.0.1: an explicit list IS the scope and must cover the target)
+        r_w = sessionmod.session_start("res", "127.0.0.1", scope=["127.0.0.1/32", "10.10.10.0/24"])
+        check("widened CTF scope accepted", r_w.get("status") in ("started", "resumed"), str(r_w))
         cp2 = json.loads((eg.dir / "state" / "checkpoint.json").read_text())
         check("real change recorded in checkpoint", bool(cp2.get("scope_changed"))
               and cp2["scope_changed"]["to"] != cp2["scope_changed"]["from"], str(cp2.get("scope_changed")))

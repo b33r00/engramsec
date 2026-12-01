@@ -154,7 +154,7 @@ async def smb_enum(host: str, port: int = 445, username: Optional[str] = None, p
         list_ok = False
         if core.available("smbclient"):
             r = await core.run_external(tool, ["smbclient", *conf, "-L", f"//{host}", "-p", str(port), "-g",
-                                               *auth], target=host, timeout=timeout, secrets=secrets)
+                                               *auth], target=host, port=port, protocol="tcp", timeout=timeout, secrets=secrets)
             ev.append(core.store_command(tool, target, r))
             listing = parse_share_list(r.get("stdout", ""))
             list_ok = bool(listing["shares"])
@@ -168,7 +168,7 @@ async def smb_enum(host: str, port: int = 445, username: Optional[str] = None, p
         if check_shares and core.available("smbclient"):
             for sh in [s for s in listing["shares"] if s["type"] == "Disk" and s["name"] not in _SKIP_SHARES][:max_shares]:
                 r = await core.run_external(tool, ["smbclient", *conf, f"//{host}/{sh['name']}", "-p", str(port),
-                                                   *auth, "-c", "ls"], target=host, timeout=timeout,
+                                                   *auth, "-c", "ls"], target=host, port=port, protocol="tcp", timeout=timeout,
                                             secrets=secrets)
                 eid = core.store_command(tool, target, r)
                 ev.append(eid)
@@ -185,7 +185,7 @@ async def smb_enum(host: str, port: int = 445, username: Optional[str] = None, p
         if core.available("rpcclient"):
             r = await core.run_external(tool, ["rpcclient", *conf, "-p", str(port), *auth,
                                                "-c", "srvinfo;lsaquery;enumdomains;querydominfo", host],
-                                        target=host, timeout=timeout, secrets=secrets)
+                                        target=host, port=port, protocol="tcp", timeout=timeout, secrets=secrets)
             ev.append(core.store_command(tool, target, r))
             rpc = parse_rpc(r.get("stdout", ""))
             rpc["session_ok"] = bool(rpc.get("os_version") or rpc.get("domain_name"))
@@ -200,7 +200,7 @@ async def smb_enum(host: str, port: int = 445, username: Optional[str] = None, p
             if core.available("nmap"):
                 sargs = [f"smbport={port}"] if int(port) not in (139, 445) else None
                 r = await core.run_external(tool, core.nmap_cmd(host, port, NMAP_SCRIPTS, sargs),
-                                            target=host, timeout=max(timeout, 120))
+                                            target=host, port=port, protocol="tcp", timeout=max(timeout, 120))
                 ev.append(core.store_command(tool, target, r))
                 nm = parse_nmap_smb(r.get("stdout", ""))
             else:
@@ -213,7 +213,8 @@ async def smb_enum(host: str, port: int = 445, username: Optional[str] = None, p
                 cmd = ["enum4linux-ng", "-A", "-oJ", str(outbase)]
                 if username:
                     cmd += ["-u", username, "-p", password or ""]
-                r = await core.run_external(tool, cmd + [host], target=host, timeout=max(timeout, 180),
+                r = await core.run_external(tool, cmd + [host], target=host, protocol="tcp",  # contacts several ports: unknown => refused on port-restricted hosts
+                                             timeout=max(timeout, 180),
                                             secrets=secrets)
                 ev.append(core.store_command(tool, target, r))
                 jf = Path(str(outbase) + ".json")

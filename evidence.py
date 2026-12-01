@@ -107,59 +107,30 @@ _SENSITIVE_HEADERS = {"authorization", "cookie", "set-cookie", "x-api-key", "x-a
                       "proxy-authorization", "x-csrf-token", "x-xsrf-token", "x-amz-security-token"}
 
 
-# Credentials explicitly supplied to a tool (SMB/LDAP/FTP passwords, SNMP
-# communities, SNMPv3 keys) are registered here for the life of the process and
-# replaced everywhere output is sanitized (traces, capsules, activity log,
-# command evidence, artifact reads).
-_SECRETS: set[str] = set()
+# Credentials explicitly supplied to a tool are registered in the ephemeral
+# (memory-only) registry in redaction.py — ONE implementation shared by
+# evidence, trace, journal, checkpoints, activity log and MCP responses.
+import redaction as _redaction  # noqa: E402
 
 
-def register_secret(value) -> None:
-    if value is not None and len(str(value)) >= 2:
-        _SECRETS.add(str(value))
+def register_secret(value, username=None) -> None:
+    _redaction.register_secret(value, username)
 
 
 def redact_secrets(text: str) -> str:
-    for sec in sorted(_SECRETS, key=len, reverse=True):
-        if sec and sec in text:
-            text = text.replace(sec, "<redacted:credential>")
-    return text
+    return _redaction.redact_registered(text)
 
 
 def _sanitize_text(text: str) -> str:
     if not text:
         return text
-    text = redact_secrets(text)
-    token = os.environ.get("HTB_TOKEN")
-    if token:
-        text = text.replace(token, "<redacted:HTB_TOKEN>")
-    text = _BEARER_RE.sub(r"\1<redacted>", text)
-    text = _JWT_RE.sub("<redacted:jwt>", text)
-    return text
+    text = _redaction.redact_text(text)
+    return _JWT_RE.sub("<redacted:jwt>", text)
 
 
 def _sanitize_cmd(cmd: list) -> list:
-    token = os.environ.get("HTB_TOKEN")
-    out = []
-    redact_next = False
-    for part in cmd:
-        p = str(part)
-        if redact_next:
-            out.append("<redacted>")
-            redact_next = False
-            continue
-        low = p.lower()
-        if p == "-H" or low in ("-u", "--user", "-p", "--password"):
-            out.append(p)
-            redact_next = True
-            continue
-        if token and token in p:
-            p = p.replace(token, "<redacted:HTB_TOKEN>")
-        p = redact_secrets(p)
-        p = _BEARER_RE.sub(r"\1<redacted>", p)
-        p = _JWT_RE.sub("<redacted:jwt>", p)
-        out.append(p)
-    return out
+    out = _redaction.redact_argv(cmd) or []
+    return [_JWT_RE.sub("<redacted:jwt>", p) for p in out]
 
 
 def _sanitize_headers(headers: dict) -> dict:
@@ -244,6 +215,14 @@ def store_evidence(kind: str, tool: str, target: str, payload: dict,
     meaningful content (command/stdout/stderr, or request/response)."""
     paths = _dirs(engagement)
     payload = _safe_payload(payload)
+    # v1.0.1: no operator-supplied secret is ever persisted, not even in raw
+    # evidence. Registered values are removed everywhere; command lines get the
+    # argv-aware credential redaction. Target output is otherwise kept verbatim
+    # (a secret DISCOVERED on the target is the evidence of a finding). The
+    # content address is computed over the redacted payload, so integrity holds.
+    payload = _redaction.deep_redact_registered(payload)
+    if isinstance(payload.get("command"), list):
+        payload["command"] = _redaction.redact_argv(payload["command"])
     canonical = json.dumps({k: payload[k] for k in sorted(payload)}, sort_keys=True, default=str)
     digest = hashlib.sha256(canonical.encode()).hexdigest()
     eid = "ev-" + digest[:16]
@@ -293,7 +272,7 @@ def store_evidence_file(src_path: str, kind: str, tool: str, target: str,
     record = {
         "evidence_id": eid, "kind": kind, "tool": tool, "target": target,
         "created_at": _now(), "sha256": digest, "immutable": True,
-        "blob_path": str(blob), "meta": meta or {},
+        "blob_path": str(blob), "meta": _redaction.deep_redact(meta or {}),
     }
     _write_once(side, record)
     return record
@@ -457,7 +436,13 @@ def _find_same_resource(paths: dict, res: dict) -> Optional[Path]:
     return best[1] if best else None
 
 
+_FINDING_TEXT = ("title", "notes", "description", "verify_marker", "dedup_key")
+
+
 def _save_finding(paths: dict, rec: dict) -> None:
+    for k in _FINDING_TEXT:  # v1.0.1: operator text never persists a credential
+        if isinstance(rec.get(k), str):
+            rec[k] = _redaction.redact_text(rec[k])
     (_finding_path(paths, rec["finding_id"])).write_text(json.dumps(rec, indent=2, default=str))
     _sync_buckets(paths, rec)
     _integrity_hook("finding_saved", _finding_path(paths, rec["finding_id"]),
@@ -519,6 +504,11 @@ def add_finding(title: str, target: str, tool: Optional[str] = None,
         raise EvidenceError(f"verification_status must be one of {sorted(VERIFICATION)}")
 
     paths = _dirs(engagement)
+    # v1.0.1: redact BEFORE identity is derived, so the dedup key / finding id
+    # never encode a credential and merges stay consistent
+    title = _redaction.redact_text(title)
+    notes = _redaction.redact_text(notes) if isinstance(notes, str) else notes
+    dedup_key = _redaction.redact_text(dedup_key) if dedup_key else dedup_key
     res = resource_identity(tool, target, finding_type, dedup_key)
     if not dedup_key:
         dedup_key = (f"{res['tool'] if not res['type'] else '*'}|{res['origin']}|{res['path']}|"

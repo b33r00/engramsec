@@ -46,6 +46,73 @@ from tools.services.inventory_api import service_inventory as _service_inventory
 mcp = MCPServer("pentest-mcp")
 depman = DependencyManager()
 
+# ---- v1.0.1: secret-safe tool boundary ----
+# Every MCP tool is wrapped ONCE at registration: credential arguments are
+# registered in the ephemeral redaction registry BEFORE the tool body runs (so
+# no trace/evidence/log write can see them), responses never echo a registered
+# secret or an operator command-line credential, and exception text is
+# redacted (the exception chain, which may hold argv, is not propagated).
+import functools as _functools
+import inspect as _inspect
+
+import redaction as _redaction
+
+SECRET_ARGS = {"password", "community", "v3_auth_pass", "v3_priv_pass", "passphrase"}
+_mcp_tool = mcp.tool
+
+
+def _register_call_secrets(fn, args, kwargs) -> None:
+    try:
+        bound = _inspect.signature(fn).bind_partial(*args, **kwargs).arguments
+    except TypeError:
+        bound = kwargs
+    user = bound.get("username")
+    for k, v in bound.items():
+        if k in SECRET_ARGS and v:
+            _redaction.register_secret(v, user)
+
+
+def _safe_response(r):
+    r = _redaction.deep_redact_registered(r)
+    if isinstance(r, dict):
+        for holder in (r, r.get("result") if isinstance(r.get("result"), dict) else None):
+            if holder is not None and isinstance(holder.get("cmd"), list):
+                holder["cmd"] = _redaction.redact_argv(holder["cmd"])
+    return r
+
+
+def _secret_safe(fn):
+    if _inspect.iscoroutinefunction(fn):
+        @_functools.wraps(fn)
+        async def aw(*args, **kwargs):
+            _register_call_secrets(fn, args, kwargs)
+            try:
+                return _safe_response(await fn(*args, **kwargs))
+            except Exception as e:  # noqa: BLE001
+                raise RuntimeError(_redaction.safe_error(e)) from None
+        return aw
+
+    @_functools.wraps(fn)
+    def sw(*args, **kwargs):
+        _register_call_secrets(fn, args, kwargs)
+        try:
+            return _safe_response(fn(*args, **kwargs))
+        except Exception as e:  # noqa: BLE001
+            raise RuntimeError(_redaction.safe_error(e)) from None
+    return sw
+
+
+def _tool(*dargs, **dkwargs):
+    deco = _mcp_tool(*dargs, **dkwargs)
+
+    def register(fn):
+        deco(_secret_safe(fn))
+        return fn
+    return register
+
+
+mcp.tool = _tool
+
 # ---- Step 5: optional tool groups (off by default; enable explicitly) ----
 # PENTEST_MCP_TOOL_GROUPS=htb,writeup (or 'all'); PENTEST_MCP_ENABLE_HTB=1 enables 'htb'.
 # Disabled groups are not registered (no names/schemas in Claude's context); the
@@ -112,7 +179,7 @@ def config_status() -> dict:
     out["tool_groups"] = {"enabled": sorted(TOOL_GROUPS),
                           "optional": {g: sorted(n for n, v in OPTIONAL_TOOLS.items() if v["group"] == g)
                                        for g in sorted({v["group"] for v in OPTIONAL_TOOLS.values()})},
-                          "enable_with": "PENTEST_MCP_TOOL_GROUPS=htb,writeup (restart the MCP server)"}
+                          "enable_with": "PENTEST_MCP_TOOL_GROUPS=htb,writeup,shell (restart the MCP server)"}
     return out
 
 
@@ -354,11 +421,21 @@ def scope_validate(path: str) -> dict:
 
 
 @mcp.tool()
-def scope_check(target: str, port: Optional[int] = None, method: Optional[str] = None) -> dict:
-    """Explain the central scope decision for a target (host, IP, CIDR, host:port
-    or URL with path) exactly as every tool will apply it: in_scope /
-    out_of_scope / excluded, matching rule, port/method/rate restrictions."""
-    return scopemod.scope_check(target, port, method)
+def scope_check(target: str, port: Optional[int] = None, method: Optional[str] = None,
+                protocol: Optional[str] = None, resolve: bool = False) -> dict:
+    """Central scope decision (both modes enforced) for host/IP/CIDR/host:port/URL: in/out/excluded,
+    rule, port/protocol/method limits. resolve=True: execution check incl. CTF hostname->IP association."""
+    return scopemod.scope_check(target, port, method, protocol, resolve)
+
+
+@mcp.tool()
+def secret_register(value: str, username: Optional[str] = None) -> dict:
+    """Register an operator-supplied secret in the ephemeral in-memory redaction registry: redacted
+    from every trace, evidence, journal, checkpoint, log and response. Never stored or echoed."""
+    import redaction
+    redaction.register_secret(value, username)
+    return {"status": "ok", "registered": True, "persisted": False,
+            "note": "held in memory for this server process only; re-register after a restart"}
 
 
 @mcp.tool()
@@ -493,6 +570,16 @@ def evidence_capture(tool: str, target: str, tool_result: dict,
     if finding_id:
         return evidencemod.attach(finding_id, tool, target, tool_result, engagement=engagement)
     rec = evidencemod.observe(tool, target, tool_result, engagement=engagement)
+    if rec and rec.get("evidence_ids"):  # v1.0.1: link to the canonical service record
+        import service_inventory as si
+        try:
+            t = scopemod.parse_target(target)
+            if t.port:
+                sid = si.attach_evidence(t.host, t.port, "tcp", rec["evidence_ids"][-1:], engagement)
+                if sid:
+                    rec = {**rec, "service_id": sid}
+        except (scopemod.ScopeError, ValueError):
+            pass
     return rec or {"status": "error", "message": "no capturable command output in tool_result"}
 
 
@@ -630,7 +717,7 @@ def asset_show(artifact_id: str, engagement: Optional[str] = None) -> dict:
 # ---- persistent interactive shell (tmux-backed) ----
 
 
-@mcp.tool()
+@_optional_tool("shell")
 async def shell_open(label: str = "") -> dict:
     """Start a persistent interactive shell session (tmux-backed) for
     anything a one-shot command can't handle: reverse shells, msfconsole,
@@ -638,7 +725,7 @@ async def shell_open(label: str = "") -> dict:
     return await shellmod.shell_open(label)
 
 
-@mcp.tool()
+@_optional_tool("shell")
 async def shell_send(
     session_id: str,
     input: str,
@@ -646,26 +733,26 @@ async def shell_send(
     wait_for: Optional[str] = None,
     timeout: float = 30.0,
 ) -> dict:
-    """Send one line to an open shell session; returns new output. wait_for=regex polls for a prompt. Runs
-    with full local privileges (no sandbox); only warns if the line names an IP other than the
-    pinned target."""
+    """OPT-IN (PENTEST_MCP_TOOL_GROUPS=shell). Send one line to a LOCAL tmux shell; returns new output.
+    wait_for=regex (multiline) polls for a prompt. Runs with full local privileges (no sandbox): scope is
+    enforced only for IPv4 literals in the line. For remote Linux enumeration use ssh_authenticated_enum."""
     return await shellmod.shell_send(session_id, input, wait_seconds, wait_for, timeout)
 
 
-@mcp.tool()
+@_optional_tool("shell")
 async def shell_read(session_id: str) -> dict:
     """Non-blocking read of new output from a shell session since the last
     send/read — poll a foreground listener (e.g. nc -lvnp) without sending anything."""
     return await shellmod.shell_read(session_id)
 
 
-@mcp.tool()
+@_optional_tool("shell")
 async def shell_list() -> dict:
     """List open shell sessions and whether each is still alive."""
     return await shellmod.shell_list()
 
 
-@mcp.tool()
+@_optional_tool("shell")
 async def shell_close(session_id: str) -> dict:
     """Kill a shell session's tmux process and forget it."""
     return await shellmod.shell_close(session_id)
@@ -946,8 +1033,8 @@ def service_inventory(action: str = "list", host: Optional[str] = None, service:
                       port: Optional[int] = None, proto: Optional[str] = None,
                       unenumerated: Optional[bool] = None, service_id: Optional[str] = None,
                       limit: int = 50, offset: int = 0, full: bool = False) -> dict:
-    """Service inventory from scans. action: list|show (origin scan -> enumerations -> observations ->
-    CVEs)|recommend (next enumeration from open ports; executes nothing)|stats|ingest."""
+    """Services keyed by resolved endpoint+proto+port (hostname aliases). action: list|show (scan ->
+    enumerations -> observations -> CVEs)|recommend (executes nothing)|stats|ingest|duplicates (read-only)."""
     return _service_inventory(action=action, host=host, service=service, port=port, proto=proto,
                               unenumerated=unenumerated, service_id=service_id, limit=limit,
                               offset=offset, full=full)
@@ -1000,6 +1087,22 @@ async def ssh_enum(host: str, port: int = 22, use_keyscan: bool = True, check_au
     'none' method — no credentials are sent), configuration observations."""
     return await svc_ssh.ssh_enum(host, port, use_keyscan=use_keyscan, check_auth_methods=check_auth_methods,
                                   observe=observe, attach_to=attach_to, force=force, max_age=max_age)
+
+
+@mcp.tool()
+async def ssh_authenticated_enum(host: str, username: str, host_key_fingerprint: str, port: int = 22,
+                                 password_file: Optional[str] = None, password: Optional[str] = None,
+                                 identity_file: Optional[str] = None, profile: str = "basic",
+                                 checks: Optional[list] = None, timeout: int = 90, observe: bool = True,
+                                 attach_to: Optional[str] = None) -> dict:
+    """Read-only Linux enumeration over SSH: scope-gated, host_key_fingerprint must match. One of
+    password_file (0600)|password|identity_file. profile identity|basic|system|home|full or catalog
+    checks; no free-form commands; secrets never stored."""
+    from tools.services import ssh_remote
+    return await ssh_remote.ssh_authenticated_enum(host, username, host_key_fingerprint, port=port,
+                                                   password_file=password_file, password=password,
+                                                   identity_file=identity_file, profile=profile, checks=checks,
+                                                   timeout=timeout, observe=observe, attach_to=attach_to)
 
 
 @mcp.tool()

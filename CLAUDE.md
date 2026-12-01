@@ -5,14 +5,14 @@ Local-first MCP for **authorized** CTF labs and bug-bounty programs. Claude Code
 machine unless a tool says so (e.g. opt-in NVD/crt.sh lookups).
 
 ## Modes
-- `ctf`: lab target; scope defaults to the target host. Enumeration (intrusive allowed) + flag extraction.
+- `ctf`: scope ENFORCED: target host or explicit `scope=[host:port]`; none = denied. Enumeration + flags.
 - `bugbounty`: scope file required (`scope_validate` → `session_start(scope_file=...)`). **Missing
   scope fails closed.** Exclusions win; discovered hosts/redirects/CNAMEs are never authorized.
 
 ## Hard rules
 Never spray, brute force, crack, relay, exploit, move laterally, escalate or evade WAF/EDR.
 Never execute recommendations automatically. Scanner output is a *candidate*, never a verified
-finding. Credentials are only used when the user supplies them; they are redacted everywhere.
+finding. User-supplied credentials only, via tool params/`secret_register`, never shell text.
 Ask before anything outside read-only enumeration or outside scope.
 
 ## How to work (progressive disclosure)

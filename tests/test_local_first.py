@@ -81,7 +81,7 @@ def test_ctf_session_ip_only():
 
 def test_local_nmap_without_htb():
     print("\n[3] Local nmap executes without HTB connectivity")
-    set_config(load_config(mode="ctf"))
+    set_config(load_config(mode="ctf", scope=["127.0.0.1", "localhost"]))  # v1.0.1: CTF scope is enforced
     r = asyncio.run(recon.scan_quick("127.0.0.1"))
     check("scan_quick ran locally", r["status"] == "ran", r.get("status"))
     check("used a local binary", r.get("tool_used") in ("nmap", "rustscan", "masscan"))
@@ -89,7 +89,7 @@ def test_local_nmap_without_htb():
 
 def test_dns_without_htb():
     print("\n[4] DNS enumeration works without HTB connectivity")
-    set_config(load_config(mode="ctf"))
+    set_config(load_config(mode="ctf", scope=["127.0.0.1", "localhost"]))  # v1.0.1: CTF scope is enforced
     r = asyncio.run(dns.dns_resolve(["localhost"]))
     check("dns_resolve ran locally", r["status"] == "ran", r.get("status"))
     check("localhost resolved", any("127.0.0.1" in rec["resolved_ips"] for rec in r["hosts"]))
@@ -114,7 +114,7 @@ def test_findings_saved_locally():
 def test_all_tools_without_htb_creds():
     print("[6] Existing tools work with no HTB credentials present")
     check("HTB_TOKEN absent from env", not os.environ.get("HTB_TOKEN"))
-    set_config(load_config(mode="ctf"))
+    set_config(load_config(mode="ctf", scope=["127.0.0.1", "localhost"]))  # v1.0.1: CTF scope is enforced
     scan = asyncio.run(recon.scan_quick("127.0.0.1"))
     look = asyncio.run(dns.dns_lookup("localhost", types=["A"]))
     check("scanner ran", scan["status"] == "ran")

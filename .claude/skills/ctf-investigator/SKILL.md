@@ -16,11 +16,11 @@ An active ctf-mode engagement (`engagement-manager` if not).
 2. No services known → `scan_quick(target)`, then `scan_tcp` for full ports if needed.
 3. Follow `methodology_next()` (or `methodology_next(tree='tree.initial-recon')`) — it explains each branch.
 4. Hand off by signal: services → network-enumeration; HTTP → web-enumeration; LDAP/Kerberos → active-directory; candidate findings → finding-validation.
-5. With an interactive foothold, use `methodology_show('ctf.linux.linux-host-enumeration')` or the Windows/privilege-enumeration ids from `skill_context` — read-only enumeration only.
+5. With user-supplied SSH credentials: `ssh_enum` (confirm the host key), then `ssh_authenticated_enum(profile='basic')` per `methodology_show('ctf.linux.linux-host-enumeration')` — read-only only.
 6. Record progress: `methodology_mark(id, status)`; hypotheses via `hypothesis_add`.
 
 ## Tools
-`scan_quick` `scan_tcp` `scan_udp` `nmap_scan` `service_inventory` `methodology_next|show|mark` `artifact_search` `shell_open|send|read` `finding_add`
+`scan_quick` `scan_tcp` `scan_udp` `nmap_scan` `service_inventory` `methodology_next|show|mark` `artifact_search` `ssh_authenticated_enum` `finding_add`
 
 ## Interpreting results
 Scanner hits are observations (`candidate`), never vulnerabilities. Check `output_flags` (wildcards, soft-404, truncated output) before trusting a result.

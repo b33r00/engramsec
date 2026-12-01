@@ -133,7 +133,7 @@ async def rdp_enum(host: str, port: int = 3389, use_nmap: bool = False, timeout:
     if use_nmap:
         if core.available("nmap"):
             r = await core.run_external(tool, core.nmap_cmd(host, port, ["rdp-enum-encryption", "rdp-ntlm-info"]),
-                                        target=host, timeout=120)
+                                        target=host, port=port, protocol="tcp", timeout=120)
             ev.append(core.store_command(tool, target, r))
             nmap_info = {"returncode": r.get("returncode"),
                          "script_output": "\n".join(ln for ln in r.get("stdout", "").splitlines()

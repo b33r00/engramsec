@@ -26,6 +26,8 @@ MAX_OUTPUT_CHARS = 50_000_000
 
 
 def _log_activity(event: dict) -> None:
+    import redaction
+    event = redaction.deep_redact(event)  # v1.0.1: the activity log is persistent too
     event["ts"] = time.time()
     with open(ACTIVITY_LOG, "a") as f:
         f.write(json.dumps(event) + "\n")
@@ -42,12 +44,13 @@ def _truncate(text: str) -> tuple[str, bool]:
 
 
 def _policy_denial(cmd: list[str], target: Optional[str], intrusive: Optional[bool],
-                   enforce_scope: bool) -> Optional[dict]:
+                   enforce_scope: bool, port: Optional[int] = None,
+                   protocol: Optional[str] = None) -> Optional[dict]:
     """Wrap the shared config.policy_denial() in a run_command-shaped result so
     execution can be short-circuited. The policy itself lives in config.py and is
     shared with shell.py — the runner is not the only enforcement point."""
     reason = get_config().policy_denial(cmd, target=target, intrusive=intrusive,
-                                        check_scope=enforce_scope)
+                                        check_scope=enforce_scope, port=port, protocol=protocol)
     if reason is None:
         return None
     return {
@@ -72,6 +75,9 @@ async def run_command(
     enforce_scope: bool = True,
     secrets: Optional[list] = None,
     stdin_data: Optional[bytes] = None,
+    port: Optional[int] = None,
+    protocol: Optional[str] = None,
+    env: Optional[dict] = None,
 ) -> dict:
     """Run cmd (argv list) and return a dict with stdout/stderr/returncode/duration.
 
@@ -89,8 +95,8 @@ async def run_command(
     import evidence as _ev  # lazy: evidence imports session/config only
     for sec in secrets or []:
         _ev.register_secret(sec)
-    shown = [_ev.redact_secrets(str(c)) for c in cmd]
-    denial = _policy_denial(cmd, target, intrusive, enforce_scope)
+    shown = _ev.sanitize_cmd(cmd)
+    denial = _policy_denial(cmd, target, intrusive, enforce_scope, port, protocol)
     if denial is not None:
         denial["cmd"] = shown
         _log_activity({"event": "run_command", "result": "denied", "cmd": shown,
@@ -102,6 +108,7 @@ async def run_command(
         proc = await asyncio.create_subprocess_exec(
             *cmd,
             cwd=cwd,
+            env=env,
             stdin=asyncio.subprocess.PIPE if stdin_data is not None else asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
@@ -132,6 +139,8 @@ async def run_command(
     duration = round(time.monotonic() - start, 2)
     stdout, out_trunc = _truncate(_ev.redact_secrets(stdout_b.decode(errors="replace")))
     stderr, err_trunc = _truncate(_ev.redact_secrets(stderr_b.decode(errors="replace")))
+    # NOTE: target output keeps everything but registered secrets (a secret
+    # found ON the target is evidence); command/args/trace get full redaction.
 
     result = {
         "cmd": shown,

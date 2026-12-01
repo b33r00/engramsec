@@ -17,7 +17,7 @@ SUITES = ["test_local_first.py", "test_p4_evidence.py", "test_p5_replay.py", "te
           "test_engagement_state.py", "test_metrics.py",
           "test_artifact_index.py", "test_native_skills.py",
           "test_evidence_integrity.py", "test_evidence_field_collisions.py",
-          "test_step8_stabilization.py"]
+          "test_step8_stabilization.py", "test_v101_hotfix.py"]
 
 
 def _real_sessions_snapshot() -> dict:

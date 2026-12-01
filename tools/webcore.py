@@ -91,15 +91,17 @@ def scope_status(url_or_host: str) -> str:
 
 
 def scope_gate(url_or_host: str, method: Optional[str] = None, tool: Optional[str] = None,
-               port: Optional[int] = None) -> Optional[str]:
+               port: Optional[int] = None, protocol: Optional[str] = None) -> Optional[str]:
     """Fail-closed scope check against the CURRENT engagement policy (config.
     scope_check -> scope.py): exclusions win, URL/path/port/scheme/method rules
     and per-target forbidden tools apply. Returns a denial reason or None."""
-    d = get_config().scope_check(url_or_host, port, method)
+    cfg = get_config()
+    d = cfg.authorize(url_or_host, port, protocol or "tcp", method)
     if not d.allowed:
-        if d.status in ("excluded",) or "non-empty scope" in d.reason or "method" in d.reason:
+        if d.status in ("excluded",) or "non-empty scope" in d.reason or "method" in d.reason \
+                or "requires an engagement scope" in d.reason:
             return d.reason
-        return f"target {url_or_host!r} is out of scope for bugbounty mode. ({d.reason})"
+        return f"target {url_or_host!r} is out of scope for {cfg.mode} mode. ({d.reason})"
     if tool and tool in ((d.restrictions or {}).get("forbid_tools") or []):
         return f"tool {tool!r} is forbidden for {url_or_host!r} by the scope file"
     return None
@@ -153,8 +155,8 @@ async def cname_gate(url_or_host: str) -> Optional[str]:
 
 
 async def full_gate(url: str, method: Optional[str] = None, tool: Optional[str] = None,
-                    port: Optional[int] = None) -> Optional[str]:
-    return scope_gate(url, method, tool, port) or await cname_gate(url)
+                    port: Optional[int] = None, protocol: Optional[str] = None) -> Optional[str]:
+    return scope_gate(url, method, tool, port, protocol) or await cname_gate(url)
 
 
 def parser_mismatch(url: str) -> Optional[str]:

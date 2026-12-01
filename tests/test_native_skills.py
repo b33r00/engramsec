@@ -297,14 +297,18 @@ def test_mcp_registration():
     print("\n[MCP tool registration & metadata]")
     base = json.loads((REPO / "references" / "context-baseline.json").read_text())
     default = _tools_in_subprocess({})
-    check("default registration: 89 tools (85 after Step 5 + 4 integrity tools)", len(default) == 89,
-          str(len(default)))
+    check("default registration: 86 tools (89 - 5 opt-in shell tools + secret_register + "
+          "ssh_authenticated_enum, v1.0.1)", len(default) == 86, str(len(default)))
+    check("local shell tools are opt-in (not registered by default)",
+          not [n for n in default if n.startswith("shell_")])
+    for n in ("secret_register", "ssh_authenticated_enum"):
+        check(f"v1.0.1 tool {n} registered", n in default)
     check("no HTB / writeup tools by default", not [n for n in default if n.startswith(("htb_", "writeup_"))])
     for n in ("skill_suggest", "skill_context", "context_report"):
         check(f"new tool {n} registered", n in default)
     core = {"session_start", "engagement_resume", "artifact_search", "artifact_read", "smb_enum", "web_dir_scan",
             "methodology_next", "methodology_show", "finding_add", "finding_verify", "scope_check", "metrics_summary",
-            "hypothesis_add", "jwt_analyze", "http_repeat", "shell_send", "trace_replay", "artifact_related"}
+            "hypothesis_add", "jwt_analyze", "http_repeat", "trace_replay", "artifact_related"}
     check("all core tools still registered", core <= set(default), str(core - set(default)))
     def walk(o, in_props=False):
         if isinstance(o, dict):
@@ -335,8 +339,11 @@ def test_mcp_registration():
         check(f"security restriction kept in {tool}", kw.lower() in " ".join(default[tool]["d"].split()).lower(),
               default[tool]["d"])
     allg = _tools_in_subprocess({"PENTEST_MCP_TOOL_GROUPS": "htb,writeup"})
-    check("explicit groups enable HTB + writeup (99 tools)", len(allg) == 99
-          and {"htb_profile", "htb_submit_flag", "writeup_load_text"} <= set(allg))
+    check("explicit groups enable HTB + writeup (96 tools)", len(allg) == 96
+          and {"htb_profile", "htb_submit_flag", "writeup_load_text"} <= set(allg), str(len(allg)))
+    shg = _tools_in_subprocess({"PENTEST_MCP_TOOL_GROUPS": "shell"})
+    check("PENTEST_MCP_TOOL_GROUPS=shell enables the 5 local shell tools (91)", len(shg) == 91
+          and {"shell_open", "shell_send", "shell_read", "shell_list", "shell_close"} <= set(shg), str(len(shg)))
     htb = _tools_in_subprocess({"PENTEST_MCP_ENABLE_HTB": "1"})
     check("PENTEST_MCP_ENABLE_HTB=1 enables only HTB", "htb_profile" in htb and "writeup_load_text" not in htb)
 

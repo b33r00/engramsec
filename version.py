@@ -6,4 +6,4 @@ existing Claude Code configurations keep working.
 """
 
 PRODUCT = "EngramSec"
-__version__ = "1.0.0"
+__version__ = "1.0.1"

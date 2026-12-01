@@ -40,7 +40,7 @@ bug-bounty programs whose scope you hold. It gives Claude Code:
 
 ```
 Claude Code ── native skills (.claude/skills, 10) ── CLAUDE.md (level-1 guide)
-     │  MCP (stdio, server id "pentest-mcp", 89 tools by default, schemas loaded on demand)
+     │  MCP (stdio, server id "pentest-mcp", 86 tools by default, schemas loaded on demand)
      ▼
 server.py ─┬─ scope.py ............ central scope policy (CTF effective scope / bug-bounty scope files)
            ├─ tools/ .............. nmap, DNS, web (ffuf/gobuster/…), P7 service enumerators
@@ -181,8 +181,8 @@ Run `evidence_verify(full=True)` before calling anything verified, and keep an
 ```
 
 Every suite runs against throwaway session stores and local labs on 127.0.0.1. The runner
-fails if anything under the real `sessions/` changes. v1.0.0 result: **1,334 passed,
-0 failed, 6 skipped**. The skips are 5 integration checks for scanners that were not
+fails if anything under the real `sessions/` changes. v1.0.1 result: **1,522 passed,
+0 failed, 6 skipped** (v1.0.0: 1,334). The skips are 5 integration checks for scanners that were not
 installed (feroxbuster, dirsearch, katana, gowitness, gau) and 1 opt-in live Claude Code
 check. Status and history are in [references/PROJECT_STATUS.md](references/PROJECT_STATUS.md).
 
@@ -191,11 +191,16 @@ check. Status and history are in [references/PROJECT_STATUS.md](references/PROJE
 - **Integrity is not authenticity.** The hash chain detects modification, but someone with
   write access can rebuild the whole chain. Only an anchor exported to an independent
   location (`evidence_anchor`) can reveal that.
-- **CTF mode is operator-trusted.** The supplied target is the engagement's effective
-  scope and is labelled `in_scope`. Other hosts stay allowed but are labelled `unscoped`.
-  Bug-bounty mode is the enforcing mode.
-- **`shell_*` runs commands with your local privileges.** Its scope check is a tripwire,
-  not a sandbox.
+- **Scope is enforced in both modes (v1.0.1).** In CTF mode the engagement's effective
+  scope (exact hosts/IPs, explicit ports and protocols) must authorize every target; with
+  no scope nothing is authorized. Hostname resolution only restricts, never authorizes.
+  See [SECURITY.md](SECURITY.md).
+- **Secrets are redacted before every persistent write**, but a bare password that was
+  never registered cannot be recognised in free text — use `secret_register` or a tool's
+  credential parameter.
+- **`shell_*` is opt-in** (`PENTEST_MCP_TOOL_GROUPS=shell`) and runs commands with your
+  local privileges; its scope check covers IPv4 literals only. For authenticated Linux
+  enumeration use `ssh_authenticated_enum` ([references/SSH_INTEGRATION.md](references/SSH_INTEGRATION.md)).
 - **Findings are candidates until you verify them.** Scanner hits are leads, not
   vulnerabilities.
 - **Not included in v1.0.0:** Burp Suite integration, an expanded wordlist manager and
@@ -262,7 +267,9 @@ engramsec/
 |---|---|
 | `dependency_status` | Environment (distro/init) + availability of every configured tool. Read-only, never installs. |
 | `session_start` / `session_note` / `session_set_phase` / `session_status` / `session_list` | Engagement state: pin a target, log findings/creds/flags, get a compact status brief instead of re-deriving context from scrollback. |
-| `shell_open` / `shell_send` / `shell_read` / `shell_list` / `shell_close` | Persistent tmux-backed interactive shell — reverse shells, msfconsole, mysql/ftp prompts, anything one-shot commands can't do. |
+| `shell_open` / `shell_send` / `shell_read` / `shell_list` / `shell_close` | **Opt-in** (`PENTEST_MCP_TOOL_GROUPS=shell`): persistent LOCAL tmux shell with your privileges — not a sandbox, not a remote adapter. |
+| `ssh_authenticated_enum` | Read-only authenticated Linux enumeration over SSH: scope-gated, strict host-key fingerprint, fixed check catalog, secrets never stored (v1.0.1). |
+| `secret_register` | Register an operator-supplied secret in the ephemeral in-memory redaction registry (v1.0.1). |
 | `writeup_load_text` / `writeup_load_file` / `writeup_get_steps` / `writeup_mark_step` | *(optional `writeup` group)* Load a writeup, get it structured into steps (heading + fenced code blocks), track progress through it. |
 | `nmap_scan` | Port/service scan. Falls back nmap → rustscan → masscan. |
 | `web_dir_scan` | Directory / file / extension discovery. Prefers ffuf → feroxbuster → gobuster → dirsearch; response filtering, soft-404 baseline, status + length analysis (P6). |
@@ -799,10 +806,9 @@ assumption fails loudly instead of silently.
   blocks only) — a writeup with no markdown structure at all becomes one big
   step with no commands extracted; that's fine, the AI reading it can still
   work from the raw prose in `steps[0]["prose"]`.
-- The scope guard in `shell_send` only regex-matches IPv4 literals against
-  the pinned target string — it won't catch a hostname, a CIDR the target
-  falls inside of, or a command with no IP in it at all. It's a tripwire for
-  the common "wrong terminal" mistake, not a policy engine.
+- The (opt-in) `shell_send` applies the central scope policy to IPv4
+  literals in a line only — it won't catch a hostname or a command with no IP
+  in it at all. It is a local shell, not a policy-enforcing sandbox.
 - The active engagement is pinned per process (read once from `sessions/_current.json`);
   set `PENTEST_MCP_ENGAGEMENT=<slug>` or pass `engagement=` explicitly when running several
   engagements in parallel.

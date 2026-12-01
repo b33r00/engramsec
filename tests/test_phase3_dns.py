@@ -44,7 +44,8 @@ def skip(name, why):
 
 
 def ctf():
-    set_config(load_config(mode="ctf"))
+    # v1.0.1: CTF scope is enforced — the local lab is authorized explicitly
+    set_config(load_config(mode="ctf", scope=["127.0.0.1", "localhost"]))
 
 
 def bb(scope):
@@ -78,9 +79,12 @@ def test_scope_matching():
     check("URL reduced to host", c.in_scope("https://api.example.com:8443/x"))
     check("scope_status in_scope", c.scope_status("example.com") == "in_scope")
     check("scope_status out_of_scope", c.scope_status("evil.com") == "out_of_scope")
-    ctf_c = load_config(mode="ctf")
-    check("ctf scope_status unscoped", ctf_c.scope_status("anything.com") == "unscoped")
-    check("ctf in_scope always true", ctf_c.in_scope("evil.com"))
+    ctf_c = load_config(mode="ctf")  # v1.0.1: CTF without any scope fails closed
+    check("ctf without scope: out_of_scope (enforced)", ctf_c.scope_status("anything.com") == "out_of_scope")
+    check("ctf without scope: nothing authorized", not ctf_c.in_scope("evil.com"))
+    ctf_s = load_config(mode="ctf", scope=["box.htb"])
+    check("ctf exact host in scope", ctf_s.in_scope("box.htb"))
+    check("ctf: no implied subdomains", not ctf_s.in_scope("dev.box.htb"))
 
 
 def test_empty_scope_fail_closed():

@@ -1,10 +1,10 @@
 ---
 id: ctf.linux.linux-host-enumeration
 name: Linux host enumeration
-description: 'Local situational awareness on a Linux target after an authorized interactive session exists: identity,
-  OS, services, network and stored configuration.'
-version: 1.0.0
-last_reviewed: '2026-11-30'
+description: 'Read-only situational awareness on a Linux target with operator-supplied SSH credentials: identity,
+  OS, kernel, shell, sudo listing (non-interactive) and the user''s own home structure.'
+version: 1.1.0
+last_reviewed: '2026-12-01'
 review_interval_days: 365
 modes:
 - ctf
@@ -17,22 +17,22 @@ triggers:
   os_hint: linux
 prerequisites:
 - when:
-    manual: authorized interactive shell
-  text: An interactive session on the target obtained within the engagement rules
+    manual: operator-supplied SSH credentials and a confirmed host key fingerprint
+  text: Credentials supplied by the operator for this engagement and the ssh_enum host key confirmed
 scope_requirements:
   requires_defined_scope: false
   targets_must_be_in_scope: true
   notes: 'Enumeration only: no exploitation, persistence or credential attacks.'
 mcp_tools:
-- shell_open
-- shell_send
-- shell_read
+- ssh_authenticated_enum
+- ssh_enum
 - session_note
 - finding_add
 actions:
-- tool: shell_open
-  args: label='{host}'
-  why: persistent session for local enumeration commands
+- tool: ssh_authenticated_enum
+  args: host='{host}', port={port}, username='<supplied>', host_key_fingerprint='<confirmed from ssh_enum>',
+    password_file='<0600 file>', profile='basic'
+  why: fixed read-only check catalog over SSH (scope-gated, strict host key, no free-form commands)
 follow_up:
 - ctf.privilege-enumeration.local-privilege-enumeration
 sources:
@@ -53,15 +53,16 @@ license:
 - Understand who you are, what runs on the host and how it is configured — before considering anything else. Enumeration only: no exploitation, persistence or credential attacks.
 
 ## Enumeration steps
-1. Identity and OS: `id`, `uname -a`, `cat /etc/os-release`, `ps aux`, `ss -tlnp`, `ls -la /home /opt /srv`, `crontab -l`, `ls /etc/cron*`, `env`.
-2. Note listening services only reachable locally, unusual processes, readable configuration and backup files.
-3. Record facts with `session_note` and concrete issues with `finding_add` (candidate).
+1. Confirm the host key: run `ssh_enum`, confirm the SHA256 fingerprint with the operator.
+2. `ssh_authenticated_enum(profile='basic')`: whoami, id, groups, hostname, uname, os-release, cwd, shell, passwd entry, uptime, `sudo -n -l` (never sends a password). Add `home`/`system` profiles only when useful.
+3. Stay in your own account: never read other users' files, `/etc/shadow`, private keys or credential stores.
+4. Record facts with `session_note`; concrete issues with `finding_add` (candidate) citing the run's evidence id.
 
 ## Expected observations
-OS/kernel version, user/groups, local services, scheduled jobs, readable configuration.
+User/groups, OS/kernel version, login shell, sudo policy (non-interactive), own home layout.
 
 ## Evidence requirements
-Shell transcripts (redacted) and session notes; each issue references the command output it came from.
+The adapter's redacted transcript (immutable evidence) and the run id; each issue references it.
 
 ## False positives
 Container/sandbox environments hiding the real host; stale configuration files no longer used.

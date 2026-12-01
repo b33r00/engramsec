@@ -141,7 +141,7 @@ async def ssh_enum(host: str, port: int = 22, use_keyscan: bool = True, check_au
     if use_keyscan:
         if core.available("ssh-keyscan"):
             r = await core.run_external(tool, ["ssh-keyscan", "-p", str(port), "-T", "8",
-                                               "-t", "rsa,ecdsa,ed25519", host], target=host, timeout=timeout)
+                                               "-t", "rsa,ecdsa,ed25519", host], target=host, port=port, protocol="tcp", timeout=timeout)
             ev.append(core.store_command(tool, f"{host}:{port}", r))
             for ln in r.get("stdout", "").splitlines():
                 parts = ln.split()
@@ -163,7 +163,7 @@ async def ssh_enum(host: str, port: int = 22, use_keyscan: bool = True, check_au
                 "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
                 "-o", "GlobalKnownHostsFile=/dev/null", "-o", "IdentityAgent=none",
                 "-o", "IdentitiesOnly=yes", "-o", "ConnectTimeout=8", "-o", "LogLevel=DEBUG1",
-                f"{probe_user}@{host}", "true"], target=host, timeout=timeout)
+                f"{probe_user}@{host}", "true"], target=host, port=port, protocol="tcp", timeout=timeout)
             ev.append(core.store_command(tool, f"{host}:{port}", r))
             m = re.findall(r"Authentications that can continue: ([\w,@.\-]+)", r.get("stderr", ""))
             if m:

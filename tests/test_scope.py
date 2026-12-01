@@ -396,6 +396,12 @@ def test_web_integration():
           in_scope: ["*.example.org"]
           out_of_scope: ["{base}/admin"]
         """, mode="ctf") as e:
+            r0 = run(webcore.fetch(base + "/about"))
+            check("CTF + scope file: target outside the file is denied (v1.0.1 enforced)", r0["status"] == "denied")
+        with engagement(f"""
+          in_scope: ["127.0.0.1"]
+          out_of_scope: ["{base}/admin"]
+        """, mode="ctf") as e:
             r1 = run(webcore.fetch(base + "/about"))
             r2 = run(webcore.fetch(base + "/admin/"))
             check("CTF + scope file: exclusions still enforced", r1["status"] == "ok" and r2["status"] == "denied")

@@ -361,7 +361,7 @@ def test_relations():
 def test_scan_reuse():
     print("\n[P7 scan reuse cache — real SMTP emulator]")
     H, P = "127.0.0.1", SLAB.ports["smtp"]
-    with engagement() as e:
+    with engagement(scope=["10.0.0.5", "127.0.0.1"]) as e:  # v1.0.1: the lab must be in the CTF scope
         SLAB.clear()
         r1 = run(smtp.smtp_enum(H, P))
         n1 = len(SLAB.log.get("smtp", []))

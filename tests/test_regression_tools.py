@@ -31,7 +31,7 @@ def check(name, cond, detail=""):
 
 
 def ctf():
-    set_config(load_config(mode="ctf"))
+    set_config(load_config(mode="ctf", scope=["127.0.0.1", "localhost"]))  # v1.0.1: CTF scope is enforced
 
 
 # ---- nmap ----

@@ -89,6 +89,8 @@ def _locked(slug: str):
 
 
 def _atomic_write(path: Path, text: str) -> None:
+    import redaction
+    text = redaction.redact_text(text)  # v1.0.1: checkpoints/resume.md never carry a credential
     tmp = path.with_name(path.name + f".tmp{os.getpid()}")
     tmp.write_text(text)
     tmp.replace(path)
@@ -112,12 +114,29 @@ def _quarantine(path: Path) -> Optional[str]:
 def scope_ref() -> dict:
     """Identity of the scope currently governing the engagement."""
     import scope as scopemod
-    pol, origin = scopemod.active_policy(get_config())
+    cfg = get_config()
+    pol, origin = scopemod.active_policy(cfg)
     if pol is None:
         return {"origin": origin, "sha256": None, "rules": 0}
-    sha = pol.sha256 or hashlib.sha256(_compact(pol.to_normalized()).encode()).hexdigest()
-    return {"origin": origin, "sha256": sha, "rules": len(pol.allow) + len(pol.deny),
-            "integrity_error": pol.integrity_error}
+    out = {"origin": origin, "rules": len(pol.allow) + len(pol.deny), "integrity_error": pol.integrity_error}
+    if pol.sha256:  # scope file: SHA-256 of the preserved original
+        out["sha256"] = pol.sha256
+        return out
+    entries = scopemod.active_inline_entries(cfg)
+    if entries is None:  # defensive: unknown inline source -> normalized rules
+        out["sha256"] = hashlib.sha256(_compact(pol.to_normalized()).encode()).hexdigest()
+        return out
+    out.update(scopemod.scope_identity(entries, strict=cfg.is_ctf))
+    return out
+
+
+def scope_hash_equal(stored: Optional[str], cur: dict) -> bool:
+    """Stored checkpoint hash vs the current scope identity. A v1.0.0 checkpoint
+    stored the legacy normalized-rules hash of the SAME entry list: that is the
+    same scope, not a change."""
+    if stored is None or cur.get("sha256") is None:
+        return stored == cur.get("sha256")
+    return stored in (cur.get("sha256"), cur.get("legacy_sha256"))
 
 
 # ====================================================================== hypotheses
@@ -561,10 +580,19 @@ def checkpoint_create(engagement: Optional[str] = None, reason: str = "manual", 
         cp, progress = build_state(slug)
         if prev is not None:
             ps, ns = (prev.get("scope") or {}).get("sha256"), cp["scope"].get("sha256")
-            if ps != ns:
+            if scope_hash_equal(ps, cp["scope"]):
+                if prev.get("scope_changed"):
+                    cp["scope_changed"] = prev["scope_changed"]
+                if prev.get("scope_established"):
+                    cp["scope_established"] = prev["scope_established"]
+            elif ps is None:
+                # no scope before (fresh engagement / resume before session_start):
+                # the FIRST scope is established, not changed
+                cp["scope_established"] = {"to": ns, "at": _now()}
+                if prev.get("scope_changed"):
+                    cp["scope_changed"] = prev["scope_changed"]
+            else:  # genuine change, incl. a scope that disappeared (ns None)
                 cp["scope_changed"] = {"from": ps, "to": ns, "at": _now(), "acknowledged": False}
-            elif prev.get("scope_changed"):
-                cp["scope_changed"] = prev["scope_changed"]
         if acknowledge_scope_change and cp.get("scope_changed"):
             cp["scope_changed"]["acknowledged"] = True
         cp["reason"] = reason
@@ -706,13 +734,24 @@ def engagement_resume(engagement: Optional[str] = None) -> dict:
     cp = rd["checkpoint"]
     cur = scope_ref()
     stored = cp.get("scope") or {}
+    match = scope_hash_equal(stored.get("sha256"), cur)
     scope_check = {"stored_sha256": stored.get("sha256"), "current_sha256": cur.get("sha256"),
-                   "match": stored.get("sha256") == cur.get("sha256"), "origin": cur.get("origin")}
+                   "match": match, "origin": cur.get("origin")}
+    if match and stored.get("sha256") and stored.get("sha256") != cur.get("sha256"):
+        scope_check["note"] = "checkpoint hash was in the v1.0.0 format for the same scope entries (no change)"
     warnings = []
     changed = cp.get("scope_changed") or {}
-    if changed and not changed.get("acknowledged"):
-        scope_check.update({"match": False, "changed_from": changed.get("from"), "changed_at": changed.get("at")})
-    if not scope_check["match"]:
+    pending = bool(changed) and not changed.get("acknowledged")
+    if pending:  # a genuine change recorded between checkpoints, not yet presented
+        scope_check["match"] = False
+        scope_check.update({"pending_change": True, "changed_from": changed.get("from"),
+                            "changed_to": changed.get("to"), "changed_at": changed.get("at")})
+    if cp.get("scope_established"):
+        scope_check["established"] = cp["scope_established"]
+    if stored.get("sha256") and cur.get("sha256") is None:
+        warnings.append("SCOPE MISSING — the checkpoint recorded a scope but none is active now; "
+                        "nothing is authorized until it is restored (fail-closed).")
+    elif not match or pending:
         warnings.append("SCOPE CHANGED since earlier work — previous work may no longer be authorized; "
                         "all recommendations below use the CURRENT scope.")
     if cur.get("integrity_error"):
