@@ -4,7 +4,7 @@ schema_version: 2
 name: Server-side request verification
 description: Verify a URL-fetching parameter candidate; out-of-band confirmation only through an operator-owned
   interaction server.
-version: 2.0.0
+version: 2.1.0
 last_reviewed: '2026-12-02'
 review_interval_days: 365
 modes:
@@ -84,6 +84,7 @@ risk_gates:
 - gate.oob_interaction
 context_budget:
   skill_bytes: 2500
+  reference_bytes: 2200
   load: on_demand
 follow_up:
 - validation.finding.finding-gate
@@ -113,7 +114,9 @@ license:
 ## Enumeration steps
 1. Start from a candidate.
 2. `http_diff`: an in-scope reachable URL vs. a non-routable one; timing/response deltas.
-3. OOB: only `adapter_run('interactsh')` with an operator-configured server; one unique token per test.
+3. OOB (gate approved): `adapter_run('interactsh')` or operator-run Burp Collaborator; one token per parameter,
+   one request per token. URL echo, status or latency alone never confirm; no callback = retract.
+   Detail: `methodology_show(id, reference='oob-confirmation.md')`.
 4. Do not probe internal ranges or metadata services — they are not authorized by being reachable.
 
 ## Expected observations

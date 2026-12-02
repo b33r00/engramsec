@@ -1,0 +1,337 @@
+{
+  "batch": "upstream-import-1",
+  "manifest_sha256": "ffae1442141aa7a9cb26f0d903769ffaca82c3759e5efe2b315f8ff4d6042842",
+  "repositories": {
+    "claude-active-directory": {
+      "commit": "444b2a0cfd4b478ac81e436b638a08c296b8de41",
+      "license_sha256": "c4d37f87e68174a099aab6f89e5c3a5c697b10aaad24ceac215627a20c0722db",
+      "remote": "https://github.com/Evaluris-Solutions/claude-active-directory"
+    },
+    "pentest-skills": {
+      "commit": "0776970614c8f50533a87c1f18a8dd27e4e6da00",
+      "license_sha256": "b8796756b240e8242a6ec0a5c95ebf3363a5aa27d48025d5308cfd18aa100a9a",
+      "remote": "https://github.com/ahmdobeidat/pentest-skills"
+    },
+    "upstream-claude-bug-bounty": {
+      "commit": "82f4512ec432765297c36e6b3ef7dc3fe5a58be2",
+      "license_sha256": "18c501d1a0fe90220ffe5299a6a13f473be8d81814cf1feb8dda6377e2269c35",
+      "remote": "https://github.com/shuvonsec/claude-bug-bounty"
+    },
+    "webapp-testing-checklist": {
+      "commit": "d79e59434bb7d3ddc61629e3cced9b55ffbaf39b",
+      "license_sha256": "cb613c8b0f9227927a47eab78d8c48e0bd053f9dccbfd780eb4f4107202a8967",
+      "remote": "https://github.com/AccessITGroup/webapp-testing-checklist"
+    }
+  },
+  "skills": {
+    "upstream.claude-active-directory.ad-attack-classes": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "credential-attack operations (roasting/cracking, spraying, capture) are unsupported gates",
+          "removed_chars": 476,
+          "removed_sha256": "161dc68655a7af4e9a05ba4b69caa449f9d4218da2fa4b9a54837f77db770177"
+        },
+        {
+          "id": "O2",
+          "reason": "lateral movement, credential reuse and SQL pivoting (post-exploitation is out of policy)",
+          "removed_chars": 1591,
+          "removed_sha256": "2b051bc74bce748a7f283dfc43fa305800cb1cd253a453e1982b7102e6407f60"
+        },
+        {
+          "id": "O3",
+          "reason": "persistence and chaining towards objectives (out of policy)",
+          "removed_chars": 287,
+          "removed_sha256": "a76d05a14d3abef7e18a95b00d0b646ecbd100e3574554f88b4a9b2fe374e560"
+        }
+      ],
+      "output": "claude-active-directory/ad-attack-classes.md",
+      "output_sha256": "e0caf712816a1d118f29a0c8ea355497b55322607a71a65451df6f26069978a5",
+      "source_path": "skills/ad-attack-classes/SKILL.md",
+      "source_sha256": "985bb05a582eaf25adb12a10039a4ca1f38ef620ab940a4bb74ae11dde1d6904",
+      "status": "imported"
+    },
+    "upstream.claude-active-directory.ad-methodology": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "routes to attack tooling from a reference-only upstream skill",
+          "removed_chars": 136,
+          "removed_sha256": "24fda25802b5c2a4c722d1726116538b0683c8aa05b821e350b184041d2cd245"
+        },
+        {
+          "id": "O2",
+          "reason": "credential-attack and capture routing (roasting, coerced capture, credential reuse) are unsupported gates",
+          "removed_chars": 794,
+          "removed_sha256": "663ef5570452c83eb4efe59d183be56b60fe685c73bdd62a3d6d175d38af2561"
+        },
+        {
+          "id": "O3",
+          "reason": "attack tool routing (ticket, relay, certificate request tooling)",
+          "removed_chars": 314,
+          "removed_sha256": "8c80c197ba2801bcce79006c3ebf80f5301c69ec72633e2b56c93e3123c716a8"
+        }
+      ],
+      "output": "claude-active-directory/ad-methodology.md",
+      "output_sha256": "e7b94b04ce454c3006b5a05f510221248d3082688f211cf6af76d724daec5e1c",
+      "source_path": "skills/ad-methodology/SKILL.md",
+      "source_sha256": "55fe4b064411c3493a432256fc8142ab408c4fcbcdfed38d2c9ee0727285f0f3",
+      "status": "imported"
+    },
+    "upstream.claude-active-directory.engagement-reporting": {
+      "omissions": [],
+      "output": "claude-active-directory/engagement-reporting.md",
+      "output_sha256": "1afcd0ad45704ae7080ac9d0cecfaf5d740530ed729b7de7ae76e51b5d9427a2",
+      "source_path": "skills/engagement-reporting/SKILL.md",
+      "source_sha256": "b6222bc946480cd3636932c6762b2076789fdaf1ed7da453dc365c5e6329d857",
+      "status": "imported"
+    },
+    "upstream.claude-active-directory.finding-validation": {
+      "omissions": [],
+      "output": "claude-active-directory/finding-validation.md",
+      "output_sha256": "fa5a3b3524d15dfcb855668a6446eca93bcd43fa1f431293d0176f233b50d817",
+      "source_path": "skills/finding-validation/SKILL.md",
+      "source_sha256": "47732312cdc86ddc7daf1291a0b27daf357d9993cdaac9eb86c2dc081b54202b",
+      "status": "imported"
+    },
+    "upstream.pentest-skills.auth-session-testing": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "secret cracking is excluded (gate.credential_attack unsupported)",
+          "removed_chars": 59,
+          "removed_sha256": "b6e414271b6923685d9aba49359ec96e93ee67f702cab69fbcaaf61a17b125dd"
+        },
+        {
+          "id": "O2",
+          "reason": "brute forcing is excluded; rate limits are observed passively only",
+          "removed_chars": 59,
+          "removed_sha256": "6421bca6f7aa0a0c6738b12e1d70a79267753680a33076bd3646b69f30d03ef2"
+        },
+        {
+          "id": "O3",
+          "reason": "hands off to weaponisation and chaining (excluded in EngramSec)",
+          "removed_chars": 546,
+          "removed_sha256": "90c3060c7e2df07d5442713e2e3b602cbfea061ac4f20acf6fa1ee782837697d"
+        }
+      ],
+      "output": "pentest-skills/auth-session-testing.md",
+      "output_sha256": "1d9f7a5014dcf17030fb89681f9d833545f01d6589d412335dff1f53574d54e9",
+      "source_path": "skills/auth-session-testing/SKILL.md",
+      "source_sha256": "c8ededc10638e7f53a179aa1a7ca25305bda17104354383ef080da6065f02a17",
+      "status": "imported"
+    },
+    "upstream.pentest-skills.blackbox-recon": {
+      "omissions": [],
+      "output": "pentest-skills/blackbox-recon.md",
+      "output_sha256": "252a64da56cec0427c768ad118519b5a58e4adb3be9969c4d79ee76e382efbb9",
+      "source_path": "skills/blackbox-recon/SKILL.md",
+      "source_sha256": "e1a98b4e12e92f0f0299750697a0b3d347337ec1abe8ad73ccb0ae02a7f2da27",
+      "status": "imported"
+    },
+    "upstream.pentest-skills.csv-upload-testing": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "denial-of-service / destructive tests (gate.destructive is unsupported in EngramSec)",
+          "removed_chars": 2405,
+          "removed_sha256": "3c2cd6ce11112ae636dee48135d36652e0bf8d4e65a8d1a3602722956ae3e3bf"
+        },
+        {
+          "id": "O2",
+          "reason": "hands off to weaponisation (excluded)",
+          "removed_chars": 163,
+          "removed_sha256": "2001ff15cbed2578b9e68e8cdc46bb962af9d39a3c92cdbcc40a4bd0e46c8380"
+        }
+      ],
+      "output": "pentest-skills/csv-upload-testing.md",
+      "output_sha256": "34bafa9fbca6899ff712191f6387932c08ea0abafae0bb7512766bac98fc1fb7",
+      "source_path": "skills/csv-upload-testing/SKILL.md",
+      "source_sha256": "f0711c3209100eaae829e467ead1b134359353d431e5104fb2a6238ddadddae4",
+      "status": "imported"
+    },
+    "upstream.pentest-skills.engagement-kickoff": {
+      "omissions": [],
+      "output": "pentest-skills/engagement-kickoff.md",
+      "output_sha256": "a7a98e612d7a74440e6b924364094efd9c14c8e425ad74399d49d62bb20ddf77",
+      "source_path": "skills/engagement-kickoff/SKILL.md",
+      "source_sha256": "c09953f86f2a30ab80de756c8fc436bcd3be116fd235c4ff8dec36890144f953",
+      "status": "imported"
+    },
+    "upstream.pentest-skills.ethical-escalation": {
+      "omissions": [],
+      "output": "pentest-skills/ethical-escalation.md",
+      "output_sha256": "4b1f39bbbd30fce5eac286e7a30b3587f89e5cf5d276e87f511c44703babe4c4",
+      "source_path": "skills/ethical-escalation/SKILL.md",
+      "source_sha256": "419edbeeb95d8ce40264c757e13f5dfeb38643270e19832ec0354e25a37622e7",
+      "status": "imported"
+    },
+    "upstream.pentest-skills.finding-writeup": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "routes unverified findings to upstream exploit-development (excluded)",
+          "removed_chars": 152,
+          "removed_sha256": "bd9301f7964da96d15af32cc5512ff806bf6d8206ac0bc551aa6d8d4bf9004fc"
+        },
+        {
+          "id": "O2",
+          "reason": "names an automated injection/extraction tool that EngramSec does not support",
+          "removed_chars": 135,
+          "removed_sha256": "0c2b2158214c7811d820770e6d5a2c208c2123091225f27dff06f041d876e0d7"
+        },
+        {
+          "id": "O3",
+          "reason": "header names an unsupported automated injection tool",
+          "removed_chars": 66,
+          "removed_sha256": "98660d2b24e1f35252d7ca20ed386f5b460a704835e8709a844b79c324542ac1"
+        },
+        {
+          "id": "O4",
+          "reason": "example of a database-dump command (data extraction is out of policy)",
+          "removed_chars": 229,
+          "removed_sha256": "426d12f9eddb973527a54f6a62a4346707c5b72a71c8a1a59bebba7cbed29ebe"
+        }
+      ],
+      "output": "pentest-skills/finding-writeup.md",
+      "output_sha256": "3512493570cfb8039c53b3ca2d30827fb2ed15e49a99f910a99832d68aceb1db",
+      "source_path": "skills/finding-writeup/SKILL.md",
+      "source_sha256": "0d28ef276601e13a87f6e952e56877e4825dc84642e986d2464d8c9ab6b05369",
+      "status": "imported"
+    },
+    "upstream.pentest-skills.idor-bola-testing": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "hands off to weaponisation (excluded)",
+          "removed_chars": 137,
+          "removed_sha256": "6bab35b9eb4caad9b84d2c44d9d95b5adccf932f4e75026216fbbf70d3d60ea3"
+        },
+        {
+          "id": "O2",
+          "reason": "chaining via weaponised findings (excluded; deferred in EngramSec)",
+          "removed_chars": 230,
+          "removed_sha256": "de1871203e149f9474bd58bbb484a580b0524cdb3869b75b7fa167274f5c67f4"
+        }
+      ],
+      "output": "pentest-skills/idor-bola-testing.md",
+      "output_sha256": "3371a4a5385ab8578158afb66ffd52d4c039a35ed262ead97654cdb4fc5ad03f",
+      "source_path": "skills/idor-bola-testing/SKILL.md",
+      "source_sha256": "4a6407e72a21fd4ec6f9841eeff0320cab3360757f9466b7ec741cdc9dd12886",
+      "status": "imported"
+    },
+    "upstream.pentest-skills.poc-building": {
+      "source_path": "skills/poc-building/SKILL.md",
+      "source_sha256": "3c10ddb9f8f7c3f0a7a3c4f2eb54b72c80ac5f297ea80c2fb2d2f6fb13f8e3b6",
+      "status": "deferred"
+    },
+    "upstream.pentest-skills.surface-enumeration": {
+      "omissions": [],
+      "output": "pentest-skills/surface-enumeration.md",
+      "output_sha256": "d7288ec7325190403a18e6177759c9f5af533826f0f026176250d1fdf8ecd71b",
+      "source_path": "skills/surface-enumeration/SKILL.md",
+      "source_sha256": "96b74f6d8f3fe5efc7b18399b4bd0d112ece88278dc681d9d0f80891c00df3f5",
+      "status": "imported"
+    },
+    "upstream.upstream-claude-bug-bounty.bb-methodology": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "access-control/WAF bypass tooling (evasion is out of policy)",
+          "removed_chars": 199,
+          "removed_sha256": "31097af3a07aaf63e423c2234ff6bf496dd2ccff0fe1791bd37a5b25e9099e65"
+        },
+        {
+          "id": "O2",
+          "reason": "names a web-shell upload path (code execution is out of policy)",
+          "removed_chars": 41,
+          "removed_sha256": "76ba8ae0f80fd201e2f0023ce195c1079f4079faaae990f5a719ce4cd4b15291"
+        },
+        {
+          "id": "O3",
+          "reason": "injection probe payloads incl. delay and out-of-band payloads (EngramSec uses web.input.injection-verification differential pairs)",
+          "removed_chars": 365,
+          "removed_sha256": "8435772d1892c78777faea6ef4a220500f89fb6a8a9d3cd6473385a1132a62e9"
+        },
+        {
+          "id": "O4",
+          "reason": "WAF/CSP bypass routing (evasion is out of policy)",
+          "removed_chars": 217,
+          "removed_sha256": "f2448b27b3ff155d2210240a4e43d7e2b0addbc88fe5f1a058cf22752f11a339"
+        },
+        {
+          "id": "O5",
+          "reason": "escalation tree towards session theft, data extraction, credential extraction and code execution (exploitation is out of policy)",
+          "removed_chars": 1248,
+          "removed_sha256": "b9e887f3c174f322ccc4efb26f86b97af9139c043ac83efb319aa06106710021"
+        },
+        {
+          "id": "O6",
+          "reason": "tool table mixes the upstream harness with exploitation, bypass and credential-verification tooling",
+          "removed_chars": 3107,
+          "removed_sha256": "f8776faec3c599db601185d6ddc211fd33b7571820073e65cd93ad943d75946d"
+        },
+        {
+          "id": "O7",
+          "reason": "recommends filter-bypass payloads and chaining to real harm (evasion and exploitation are out of policy)",
+          "removed_chars": 151,
+          "removed_sha256": "535ca6142e2531fc7e08a8ced21e99dc21e52fa3abb51373690d49b6abe6e2b6"
+        },
+        {
+          "id": "O8",
+          "reason": "WAF bypass routing (evasion is out of policy)",
+          "removed_chars": 196,
+          "removed_sha256": "3ae0f69507a020e8ebe94d47a8c95a11a876ac12b1263ca123d640488fab63e2"
+        },
+        {
+          "id": "O9",
+          "reason": "names upstream access-control bypass tooling (evasion is out of policy)",
+          "removed_chars": 53,
+          "removed_sha256": "7d24aec31b8a34c340ef4991db56039eeb628f82c3663a5193463a14cbedfa8d"
+        }
+      ],
+      "output": "upstream-claude-bug-bounty/bb-methodology.md",
+      "output_sha256": "a098cc08ccb795f866b4f300cfa74571d7ccec2af7da8306a1856cac7034d1e9",
+      "source_path": "skills/bb-methodology/SKILL.md",
+      "source_sha256": "59dc3de5d722867f76bd4cf79a70d550a6e94a7491589989ed533d06b4c3d603",
+      "status": "imported"
+    },
+    "upstream.upstream-claude-bug-bounty.report-writing": {
+      "omissions": [],
+      "output": "upstream-claude-bug-bounty/report-writing.md",
+      "output_sha256": "cabfec2d57de15da6b43067cb75ddf0695196b65944ec35a458fcd408103fe37",
+      "source_path": "skills/report-writing/SKILL.md",
+      "source_sha256": "89b8704c13ae665b27e25ccb797856c04a570a49420b6fd2395a6aa2991d1b28",
+      "status": "imported"
+    },
+    "upstream.upstream-claude-bug-bounty.triage-validation": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "asks for session theft / data extraction to prove impact (EngramSec demonstrates the minimum and stops; see finding-gate)",
+          "removed_chars": 323,
+          "removed_sha256": "4d2c3193da7d2bbe5fdfcfd405fcb93ff0e02c8049f2eda19526c02568c8b349"
+        },
+        {
+          "id": "O2",
+          "reason": "requires building exploit chains (token theft, brute force, data exfiltration) before reporting; chain composition is deferred in EngramSec",
+          "removed_chars": 1033,
+          "removed_sha256": "517f91dc232ff52fbd9bdd4d59faa9b39b0211a13060e9557ed37f4181fa878d"
+        }
+      ],
+      "output": "upstream-claude-bug-bounty/triage-validation.md",
+      "output_sha256": "fdab49ec0fb4ffba5f525d458044b18860966e129d79140dcc6955cc55401146",
+      "source_path": "skills/triage-validation/SKILL.md",
+      "source_sha256": "0211a4bf1c6a653979689e1901ee619cf09eb46422b28c6c2a09a5ea2586f5f5",
+      "status": "imported"
+    },
+    "upstream.webapp-testing-checklist.webapp-testing-checklist": {
+      "omissions": [],
+      "output": "webapp-testing-checklist/webapp-testing-checklist.md",
+      "output_sha256": "c4c50122701065de1d03476a9fe49537b47269b78f802d6673844c2c62a13ee8",
+      "source_path": "SKILL.md",
+      "source_sha256": "5b9a8c55664ba882829e6d489c393af28397c994dd45613198711d7779dd4910",
+      "status": "imported"
+    }
+  }
+}

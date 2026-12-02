@@ -21,7 +21,9 @@ SUITES = ["test_local_first.py", "test_p4_evidence.py", "test_p5_replay.py", "te
           # EngramSec V2
           "test_v2_wordlists.py", "test_v2_skills.py", "test_v2_adapters.py", "test_v2_integrations.py",
           # EngramSec V2.1 hardening
-          "test_v21_hardening.py", "test_v21_ad_migration.py", "test_v21_local_validation.py"]
+          "test_v21_hardening.py", "test_v21_ad_migration.py", "test_v21_local_validation.py",
+          # EngramSec V2 upstream skill import batch 1
+          "test_upstream_import.py"]
 
 
 def _real_sessions_snapshot() -> dict:

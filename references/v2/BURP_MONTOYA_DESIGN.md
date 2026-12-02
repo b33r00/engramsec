@@ -14,6 +14,7 @@ Status (V2.1): **source implemented and compile-verified; NOT verified inside a 
 - Loading the extension into Burp, the context-menu UX, and Burp-side behaviour with real proxy-history items have not been exercised. That needs an operator to load the jar into Burp interactively.
 - The Burp REST API's (`/v0.1`) endpoint and field names are still unverified against a running instance. Only the key-in-path layout is confirmed by the public docs, and the jar's REST implementation is obfuscated.
 - Scope sync (EngramSec → Burp target scope) is **not implemented** (it stays a design item).
+- 2026-12-02: the jar is registered in the operator's Burp alongside the official MCP server (`BURP_MCP_INTEGRATION.md`). The running Burp has no `PENTEST_MCP_BURP_DROP`, so a send cannot succeed yet, and no drop has been written or imported from a live Burp.
 
 ## Why an extension at all
 

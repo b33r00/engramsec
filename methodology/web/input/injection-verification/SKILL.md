@@ -4,7 +4,7 @@ schema_version: 2
 name: Injection candidate verification
 description: Verify an existing injection-type candidate (SQL/NoSQL/template/markup) with minimal, non-destructive
   differential requests. No automated exploitation tools.
-version: 2.0.0
+version: 2.1.0
 last_reviewed: '2026-12-02'
 review_interval_days: 365
 modes:
@@ -76,6 +76,7 @@ risk_gates:
 - gate.state_change
 context_budget:
   skill_bytes: 3000
+  reference_bytes: 2800
   load: on_demand
 follow_up:
 - validation.finding.finding-gate
@@ -85,24 +86,33 @@ sources:
   version: '4.2'
   url: https://owasp.org/www-project-web-security-testing-guide/v42/
   sections:
+  - WSTG-INPV-01
+  - WSTG-INPV-02
   - WSTG-INPV-05
   - WSTG-INPV-18
+  - WSTG-ERRH-01
 provenance:
 - source: engramsec
   decision: ORIGINAL
   note: written for EngramSec V2
 - source: hunt-sqli
   decision: ADOPT_CONCEPT
-  note: concept only (see engramsec-research/audit); no text copied
+  note: concept only; no text copied
 - source: hunt-nosqli
   decision: ADOPT_CONCEPT
-  note: concept only (see engramsec-research/audit); no text copied
+  note: concept only; no text copied
 - source: hunt-ssti
   decision: ADOPT_CONCEPT
-  note: concept only (see engramsec-research/audit); no text copied
+  note: concept only; no text copied
 - source: hunt-xss
   decision: ADOPT_CONCEPT
-  note: concept only (see engramsec-research/audit); no text copied
+  note: concept only; no text copied
+- source: pentest-skills vuln-hunting (MIT)
+  decision: ADOPT_CONCEPT
+  note: one-variable discipline; no text copied
+- source: hunt-exceptional-conditions
+  decision: ADOPT_CONCEPT
+  note: concept only; no text copied
 license:
   spdx: CC-BY-SA-4.0
   attribution: References OWASP WSTG v4.2 test IDs (c) OWASP Foundation. Wording original EngramSec text; not affiliated
@@ -118,6 +128,7 @@ license:
 3. `http_diff` pairs: syntactically neutral vs. breaking variants (quote balance, arithmetic that should equal the original, template expression that should render literally).
 4. Read-only methods unless `approve_state_change` is given for own objects.
 5. No extraction, no automated injection tools (unsupported gate).
+6. One variable per request, neutral/breaking pairs: `methodology_show(id, reference='differential-discipline.md')`.
 
 ## Expected observations
 Consistent, repeatable response deltas tied to syntax.
@@ -126,10 +137,11 @@ Consistent, repeatable response deltas tied to syntax.
 Baseline + variant evidence ids; the parameter and variants used.
 
 ## False positives
-Generic error pages, WAF blocks, input length limits, reflected-but-encoded output.
+Generic error pages, WAF blocks, input length limits, reflected-but-encoded output, non-unique markers, one slow response.
 
 ## Reuse existing artifacts
-Check `artifact_search` / `endpoint_inventory` / `service_inventory` / `finding_list` first and read earlier evidence with `artifact_read`; re-run a tool only when new information justifies it.
+Check `artifact_search` / `finding_list` first and read earlier evidence with `artifact_read`; re-run only when new
+information justifies it.
 
 ## Follow-up
 `validation.finding.finding-gate`.

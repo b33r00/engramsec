@@ -1097,23 +1097,28 @@ def methodology_mark(skill_id: str, status: str, note: Optional[str] = None,
 def methodology_route(action: str = "capabilities", skill_id: Optional[str] = None, node: Optional[str] = None,
                       status: Optional[str] = None, note: Optional[str] = None, query: Optional[str] = None,
                       engagement: Optional[str] = None) -> dict:
-    """capabilities|workflow (DAG of skill_id)|mark_node|validate|patterns (AD knowledge). Never executes."""
+    """capabilities|workflow (DAG of skill_id)|mark_node|validate|patterns (AD knowledge)|resolve (query -> skills +
+    upstream refs). Never executes."""
     import methodology_v2 as mv2
+    if action == "resolve":
+        import upstream_skills
+        return upstream_skills.resolve(query or "", mode=configmod.get_config().mode, engagement=engagement)
     if action == "patterns":
         return mv2.pattern_search(query, skill_id=skill_id)
     if action == "capabilities":
-        return mv2.route_summary(get_config().mode)
+        return mv2.route_summary(configmod.get_config().mode)
     if action == "workflow" and skill_id:
         return _meth(mv2.workflow_plan, skill_id, engagement=engagement)
     if action == "mark_node" and skill_id and node and status:
         return _meth(mv2.mark_node, skill_id, node, status, note=note, engagement=engagement)
     if action == "validate":
         v = methmod.validate_all()
-        reg = mv2.validate_registries() + mv2.validate_patterns()
+        import upstream_skills
+        reg = mv2.validate_registries() + mv2.validate_patterns() + upstream_skills.validate()
         return {"status": "ok", "ok": v["ok"] and not reg, "errors": v["errors"], "registry_issues": reg,
                 "issues": {k: i for k, i in v["skills"].items() if i}}
     return {"status": "error", "message": "action capabilities | workflow(skill_id) | "
-                                          "mark_node(skill_id,node,status) | validate | patterns(query)"}
+                                          "mark_node(skill_id,node,status) | validate | patterns(query) | resolve(query)"}
 
 
 # ---- P7: network & service enumeration (read-only; driven by scan results) ----

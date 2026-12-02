@@ -101,6 +101,42 @@ Details: `references/v2/V2_HARDENING_REPORT.md`.
   and loading the Burp extension.
 - Decision record: `references/v2/V2_RELEASE_READINESS.md`.
 
+#### Skill integration batch 1 (2026-12-02)
+- Five existing skills deepened (2.0.0 → 2.1.0), each with one on-demand `references/*.md`. No new skills and
+  no MCP tool changes:
+  - `validation.finding.finding-gate`: layer-ordering control, primitive vs. impact, retraction record, verdict mapping, minimal reproduction;
+  - `validation.evidence.evidence-hygiene`: three evidence data classes; Burp MCP output is not evidence;
+  - `reporting.finding.report-draft`: proven-claims-only wording, cold-start steps, remediation with CWE/ASVS ids;
+  - `web.input.injection-verification`: one-variable differential discipline, encoded reflection, WSTG-ERRH-01;
+  - `web.ssrf.ssrf-verification`: out-of-band-only confirmation, Collaborator as an unrecorded operator option.
+- `references/v2/BURP_MCP_INTEGRATION.md`: official Burp MCP server tools, the scope and evidence boundary, the
+  capability mapping, and coexistence with the EngramSec extension.
+
+#### Upstream skill import batch 1 (2026-12-02)
+- The 17 IMPORT-class skills from `references/v2/SKILL_IMPORT_MATRIX.csv` were reviewed. **16 are imported** as
+  third-party, on-demand references in `third_party/skills/<repo>/<skill>.md`, each attached to a native host skill.
+  **1 is deferred by policy:** `poc-building` (it produces standalone exploit scripts and depends on upstream
+  exploit-development).
+- The text is verbatim upstream MIT text, except for 28 marked policy omissions in 8 files. The omissions cover
+  credential attacks, weaponisation and chaining handoffs, WAF bypass, DoS tests, AD lateral movement and
+  persistence, and banned tool names. Each file carries a provenance header, and each repository directory keeps
+  its `LICENSE`. Hashes are recorded in `third_party/skills/IMPORT_LOCK.json`.
+- Registry: `third_party/skills/MANIFEST.yaml` records each skill's hosts, triggers, negative triggers,
+  taxonomy, prerequisites, related skills, risk level and omissions. `scripts/import_upstream_skills.py`
+  regenerates the files from pinned clones; `--check` detects drift.
+- `upstream_skills.py` provides:
+  - serving through `methodology_show(host, reference='upstream:<id>')`, with an untrusted-content banner,
+    provenance and a harness map; a modified file is refused;
+  - registry validation, included in `methodology_route(action='validate')`;
+  - a resolver, `methodology_route(action='resolve', query=...)`. It ranks references and their hosts, filters
+    by mode, honours negative triggers, reports prerequisites against the engagement state, flags out-of-policy
+    intents against `policy_gates.yaml`, and executes nothing.
+- Host and `skill_context` reference listings include the upstream refs. Native SKILL.md files are unchanged.
+- Fixed a bug that predates this batch: `methodology_route()` with its default `capabilities` action raised a
+  NameError (`get_config` undefined).
+- Tests: `tests/test_upstream_import.py`.
+- Design: `references/v2/UPSTREAM_SKILL_IMPORT.md`.
+
 ## [1.0.1] — 2026-12-01
 
 Security and reliability hotfix from the first external validation (a HackMyVM lab).

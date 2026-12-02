@@ -4,7 +4,7 @@ schema_version: 2
 name: Report draft from verified findings
 description: Draft a report entry (title, asset, steps, impact, evidence, remediation) from a verified finding.
   Drafts are never submitted by EngramSec.
-version: 2.0.0
+version: 2.1.0
 last_reviewed: '2026-12-02'
 review_interval_days: 365
 modes:
@@ -76,6 +76,7 @@ escalation: []
 risk_gates: []
 context_budget:
   skill_bytes: 2500
+  reference_bytes: 2400
   load: on_demand
 follow_up:
 - reporting.finding.retest
@@ -97,6 +98,9 @@ provenance:
 - source: finding write-up
   decision: ADOPT_CONCEPT
   note: concept only (see engramsec-research/audit); no text copied
+- source: pentest-skills poc-building (MIT)
+  decision: ADOPT_CONCEPT
+  note: concept only (see engramsec-research/audit); no text copied
 license:
   spdx: LicenseRef-pentest-mcp-original
   attribution: Original EngramSec text. External standards are cited by identifier and link only.
@@ -110,6 +114,8 @@ license:
 2. `finding_capsule(id)` for facts.
 3. Optional `platform(action='report_draft', finding_id=...)` writes a local draft.
 4. Severity is the operator's call; state assumptions.
+5. Claims only as far as evidence goes; cold-start steps; remediation with CWE/ASVS id and a retest
+   request: `methodology_show(id, reference='claims-and-remediation.md')`.
 
 ## Expected observations
 Steps a triager can follow; impact tied to evidence.
@@ -118,7 +124,7 @@ Steps a triager can follow; impact tied to evidence.
 Evidence ids and hashes referenced from the draft.
 
 ## False positives
-Do not report scanner output that was never verified.
+Do not report scanner output that was never verified, or impact that was only inferred.
 
 ## Reuse existing artifacts
 Check `artifact_search` / `endpoint_inventory` / `service_inventory` / `finding_list` first and read earlier evidence with `artifact_read`; re-run a tool only when new information justifies it.

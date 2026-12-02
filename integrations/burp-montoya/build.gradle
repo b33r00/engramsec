@@ -22,3 +22,7 @@ tasks.register('selfTest', JavaExec) {
 }
 
 jar { exclude 'engramsec/burp/DropFixture.class' }
+
+tasks.named('test') {
+    failOnNoDiscoveredTests = false
+}

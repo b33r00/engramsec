@@ -50,9 +50,26 @@ Foundation, used here only to identify the referenced methodology.
   capabilities(7).
 - **Other frameworks:** MITRE ATT&CK (Discovery tactic), MITRE CWE, FIRST CVSS.
 
+## Imported upstream skill references (`third_party/skills/`)
+
+Sixteen upstream skill files are included verbatim except for marked policy omissions, as
+third-party reference text (upstream import batch 1, `upstream-import-1`). They are not covered by
+EngramSec's license. Each keeps its upstream MIT license; the full license text is stored next to the
+files, and every file starts with a header naming its source, commit, path and SHA-256. Details:
+`third_party/skills/MANIFEST.yaml` and `IMPORT_LOCK.json`.
+
+| Directory | Source | License | Notice |
+|---|---|---|---|
+| `third_party/skills/pentest-skills/` | https://github.com/ahmdobeidat/pentest-skills @ `0776970614c8` | MIT | Copyright (c) 2026 Ahmad Shadi Obeidat (l0mb4rd) |
+| `third_party/skills/upstream-claude-bug-bounty/` | https://github.com/shuvonsec/claude-bug-bounty @ `82f4512ec432` | MIT | Copyright (c) 2026 Claude Bug Bounty Hunter Contributors |
+| `third_party/skills/claude-active-directory/` | https://github.com/Evaluris-Solutions/claude-active-directory @ `444b2a0cfd4b` | MIT | Copyright (c) 2026 Evaluris Solutions Group |
+| `third_party/skills/webapp-testing-checklist/` | https://github.com/AccessITGroup/webapp-testing-checklist @ `d79e59434bb7` | MIT | Copyright (c) 2026 AccessIT Group |
+
+Only the root `SKILL.md` of webapp-testing-checklist is included; its CC BY-SA 4.0 `references/` are not.
+
 ## Reference repositories
 
-No code or documentation from the audited reference repositories is included.
+Apart from `third_party/skills/`, no code or documentation from the audited reference repositories is included.
 Architectural ideas were reimplemented independently. See
 `references/THIRD_PARTY_PROVENANCE.md` for the licenses as found, the files
 examined and the rules for any future reuse.

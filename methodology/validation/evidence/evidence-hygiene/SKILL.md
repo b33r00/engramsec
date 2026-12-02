@@ -3,7 +3,7 @@ id: validation.evidence.evidence-hygiene
 schema_version: 2
 name: Evidence hygiene
 description: Check that evidence is complete, minimal, redacted and integrity-verified before it leaves the engagement.
-version: 2.0.0
+version: 2.1.0
 last_reviewed: '2026-12-02'
 review_interval_days: 365
 modes:
@@ -65,6 +65,7 @@ escalation:
 risk_gates: []
 context_budget:
   skill_bytes: 2500
+  reference_bytes: 2300
   load: on_demand
 follow_up:
 - reporting.finding.report-draft
@@ -92,6 +93,8 @@ license:
 1. `evidence_verify()`; integrity failures are reported, never overridden.
 2. `finding_show` — every verified finding links its evidence ids.
 3. `artifact_read(id, grep=...)` for auth headers/tokens; registered secrets must appear masked.
+4. Other people's data: minimum needed, masked in drafts. Burp MCP output is not evidence: data classes and
+   Burp sources in `methodology_show(id, reference='data-classes-and-burp.md')`.
 
 ## Expected observations
 Chain intact; masks in place of secrets.
@@ -100,7 +103,7 @@ Chain intact; masks in place of secrets.
 The verification result id.
 
 ## False positives
-Mask placeholders that look like tokens.
+Mask placeholders that look like tokens; triage metadata (request ids) is meant to stay.
 
 ## Reuse existing artifacts
 Check `artifact_search` / `endpoint_inventory` / `service_inventory` / `finding_list` first and read earlier evidence with `artifact_read`; re-run a tool only when new information justifies it.

@@ -371,7 +371,8 @@ def skill_suggest(engagement: Optional[str] = None, limit: int = 4) -> dict:
 
 def _references(mid: str, paths: dict) -> list:
     d = METH_DIR / (paths.get(mid) or "__none__") / "references"
-    return sorted(p.name for p in d.glob("*.md")) if d.exists() else []
+    import upstream_skills
+    return (sorted(p.name for p in d.glob("*.md")) if d.exists() else []) + upstream_skills.refs_for_host(mid)
 
 
 def skill_context(name: str, engagement: Optional[str] = None) -> dict:
