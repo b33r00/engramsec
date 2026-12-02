@@ -35,11 +35,11 @@ Skills: engagement-manager, ctf-investigator, bugbounty-recon, network-enumerati
 web-enumeration, api-security, active-directory, finding-validation, evidence-management, reporting.
 
 ## Architecture
-One core per capability, exposed three ways: MCP tools (`mcp__pentest-mcp__*`, schemas loaded on
-demand), `ctf-recon` CLI (`.venv/bin/python cli.py`), `scripts/`. Key modules: `scope.py`,
-`evidence.py`, `trace.py`, `artifact_index.py` (SQLite FTS5, derived), `scan_cache.py`,
-`methodology.py` + `methodology/`, `engagement.py`, `metrics.py`, `skills.py`.
-HTB/writeup tools are optional: `PENTEST_MCP_TOOL_GROUPS=htb,writeup`.
+One core per capability: MCP tools, `ctf-recon` CLI (`cli.py`), `scripts/`. Modules: `scope.py`,
+`evidence.py`, `trace.py`, `artifact_index.py`, `scan_cache.py`, `methodology.py`(+`_v2`),
+`engagement.py`, `skills.py`. V2: `wordlist_manager.py`, `adapters/` (`adapter_run`, gated),
+`burp_bridge.py`, `platforms.py` (read-only); see `references/v2/ENGRAMSEC_V2.md`.
+Optional groups: `PENTEST_MCP_TOOL_GROUPS=htb,writeup`.
 
 ## Dev
 Tests: `.venv/bin/python tests/run_all.py`. Reference repos under `integralni-atnezn/` are

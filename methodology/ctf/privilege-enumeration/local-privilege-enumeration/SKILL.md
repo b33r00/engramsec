@@ -3,8 +3,8 @@ id: ctf.privilege-enumeration.local-privilege-enumeration
 name: Local privilege configuration enumeration
 description: 'Enumerate (not exploit) privilege-relevant configuration: sudo rules, SUID/capabilities, writable
   service paths, scheduled tasks, stored credentials references.'
-version: 1.0.0
-last_reviewed: '2026-11-30'
+version: 1.1.0
+last_reviewed: '2026-12-02'
 review_interval_days: 365
 modes:
 - ctf
@@ -57,6 +57,13 @@ sources:
 license:
   spdx: LicenseRef-pentest-mcp-original
   attribution: Original pentest-mcp methodology text; external standards are cited by reference only.
+schema_version: 2
+negative_triggers: {always: false}
+capabilities: {required: [finding.manage], optional: []}
+risk_gates: []
+completion: {notes: manual via methodology_mark (v1 semantics)}
+context_budget: {skill_bytes: 1280, load: on_demand}
+provenance: [{source: engramsec, decision: ORIGINAL, note: v1 skill; migrated to schema v2 in V2.1 without routing changes}]
 ---
 
 ## Objectives

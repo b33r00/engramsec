@@ -123,6 +123,17 @@ async def run_command(
             stdout_b, stderr_b = b"", b""
             returncode = -1
             timed_out = True
+        except asyncio.CancelledError:
+            # V2.1: a cancelled tool call must not leave its child running (or holding
+            # secret files / rate leases); kill, reap, then propagate the cancellation
+            if proc.returncode is None:
+                proc.kill()
+                try:
+                    await asyncio.shield(proc.wait())
+                except BaseException:  # noqa: BLE001
+                    pass
+            _log_activity({"event": "run_command", "result": "cancelled", "cmd": shown})
+            raise
     except FileNotFoundError as e:
         result = {
             "cmd": shown,

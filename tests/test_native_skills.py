@@ -297,8 +297,9 @@ def test_mcp_registration():
     print("\n[MCP tool registration & metadata]")
     base = json.loads((REPO / "references" / "context-baseline.json").read_text())
     default = _tools_in_subprocess({})
-    check("default registration: 86 tools (89 - 5 opt-in shell tools + secret_register + "
-          "ssh_authenticated_enum, v1.0.1)", len(default) == 86, str(len(default)))
+    v2_tools = {"wordlist_catalog", "methodology_route", "adapter_run", "burp_bridge", "platform"}
+    check("default registration: 91 tools (v1.0.1's 86 + 5 EngramSec V2 tools)", len(default) == 91
+          and v2_tools <= set(default), f"{len(default)}; missing V2: {sorted(v2_tools - set(default))}")
     check("local shell tools are opt-in (not registered by default)",
           not [n for n in default if n.startswith("shell_")])
     for n in ("secret_register", "ssh_authenticated_enum"):
@@ -339,10 +340,10 @@ def test_mcp_registration():
         check(f"security restriction kept in {tool}", kw.lower() in " ".join(default[tool]["d"].split()).lower(),
               default[tool]["d"])
     allg = _tools_in_subprocess({"PENTEST_MCP_TOOL_GROUPS": "htb,writeup"})
-    check("explicit groups enable HTB + writeup (96 tools)", len(allg) == 96
+    check("explicit groups enable HTB + writeup (101 tools)", len(allg) == 101
           and {"htb_profile", "htb_submit_flag", "writeup_load_text"} <= set(allg), str(len(allg)))
     shg = _tools_in_subprocess({"PENTEST_MCP_TOOL_GROUPS": "shell"})
-    check("PENTEST_MCP_TOOL_GROUPS=shell enables the 5 local shell tools (91)", len(shg) == 91
+    check("PENTEST_MCP_TOOL_GROUPS=shell enables the 5 local shell tools (96)", len(shg) == 96
           and {"shell_open", "shell_send", "shell_read", "shell_list", "shell_close"} <= set(shg), str(len(shg)))
     htb = _tools_in_subprocess({"PENTEST_MCP_ENABLE_HTB": "1"})
     check("PENTEST_MCP_ENABLE_HTB=1 enables only HTB", "htb_profile" in htb and "writeup_load_text" not in htb)

@@ -2,8 +2,8 @@
 id: ctf.network.ssh-enumeration
 name: SSH enumeration
 description: SSH banner, algorithms, host keys and advertised authentication methods, without sending credentials.
-version: 1.0.0
-last_reviewed: '2026-11-30'
+version: 1.1.0
+last_reviewed: '2026-12-02'
 review_interval_days: 365
 modes:
 - ctf
@@ -44,6 +44,13 @@ sources:
 license:
   spdx: LicenseRef-pentest-mcp-original
   attribution: Original pentest-mcp methodology text; external standards are cited by reference only.
+schema_version: 2
+negative_triggers: {always: false}
+capabilities: {required: [svc.ssh.enum, vuln.cve_candidates, evidence.manage], optional: [net.service_fingerprint, svc.inventory]}
+risk_gates: []
+completion: {notes: manual via methodology_mark (v1 semantics)}
+context_budget: {skill_bytes: 1280, load: on_demand}
+provenance: [{source: engramsec, decision: ORIGINAL, note: v1 skill; migrated to schema v2 in V2.1 without routing changes}]
 ---
 
 ## Objectives

@@ -3,6 +3,104 @@
 All notable changes to EngramSec are documented here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased] — EngramSec V2 (branch `v2-dev`)
+
+Development milestone; not released, not tagged. Details: `references/v2/ENGRAMSEC_V2.md`;
+compatibility: `references/v2/COMPATIBILITY_MATRIX.md`; open items: `references/v2/V2_GAP_REPORT.md`.
+
+### Added
+- **Wordlist Intelligence Manager** (`wordlist_manager.py`):
+  - Bounded, symlink-safe discovery of local roots, and a metadata-only catalog (id, SHA-256,
+    entry counts, license, purpose).
+  - Deterministic profiles that explain their choice, with the v1.0.1 default order preserved.
+  - An explicit pinned and checksummed install workflow.
+  - New MCP tool `wordlist_catalog` (install is its explicit `action='install'`); CLI `ctf-recon wordlists`.
+- **Skill schema v2** in one schema (`schema_version: 2`):
+  - Negative triggers, capability requests, DAG workflows, completion and stop conditions,
+    risk gates, context budget, deprecation and provenance.
+  - `methodology/capabilities.yaml` and `methodology/policy_gates.yaml`.
+  - `methodology_next` keeps the mode's own pack in `recommendations` (v1 contract) and adds
+    `shared_recommendations`, `not_applicable_now`, `unavailable` and per-recommendation gates;
+    `methodology_list` counts shared packs at L1 (`methodology_list(mode='shared')` lists them).
+  - New MCP tool `methodology_route` (capabilities, workflow, mark_node, validate).
+- **17 original schema-v2 skills** in the packs core, validation, reporting, web, ad and network;
+  a WSTG category index (ids and links only); native skills point to them.
+- **Adapter contract** (`adapters/`):
+  - Adapters: subfinder, dnsx, naabu, ProjectDiscovery httpx, katana, nuclei, interactsh and ffuf.
+  - Per-target scope checks before list files, verified binary identity, rate lease, scope proxy
+    for URL tools, and discovered assets never authorized.
+  - MCP tool `adapter_run` (`adapter='status'` for health); CLI `ctf-recon adapter`.
+- **Burp bridge** (`burp_bridge.py`, MCP `burp_bridge`): loopback REST health, issue definitions,
+  scan status, and candidate issue import with sanitized evidence; gated scan launch. The Montoya
+  extension was designed only in V2 (source added in V2.1).
+- **Platform integration** (`platforms.py`): read-only HackerOne/Bugcrowd scope import into an
+  inactive candidate scope file ; verified-only, never-submitted
+  report drafts (one MCP tool `platform`, actions `scope_import` and `report_draft`).
+
+### Changed
+- `ffuf_fuzz` is hardened:
+  - scope and CNAME gate, rate lease, comment-free wordlist with `-ic`;
+  - `extra_args` deny list; Host-header fuzzing refused;
+  - bodies and non-safe methods need `approve_state_change`.
+  
+  **Behaviour change**: `extra_args` containing `-w`, `-u`, `-x`, `-o`, `-rate`, `-t`, `-request`,
+  `-input-cmd` and similar flags is now denied.
+- `web_dir_scan` resolves the wordlist before computing the cache key, so a changed list
+  invalidates cached results. Wordlists are streamed instead of read whole.
+- The wfuzz fallback now receives rate flags.
+- Default MCP registration grows from 86 to 91 tools. Descriptions stay at most 250 characters,
+  and tool metadata stays at least 40% below the v1 baseline (40.2%: little headroom left).
+
+### V2.1 hardening, completion and verification pass (unreleased)
+
+Details: `references/v2/V2_HARDENING_REPORT.md`.
+
+#### Security
+- **interactsh token never on argv or in the child's environment.** It is written to a 0600
+  `-config` file in a private 0700 temp dir, which is removed on success, failure, timeout and
+  cancellation. `PENTEST_MCP_INTERACTSH_TOKEN_FILE` (owner-only file) is preferred over the env
+  variable; tokens with whitespace or control characters are refused.
+- **nuclei: one trusted-template policy** (`adapters/nuclei_policy.py`) for tags and explicit paths.
+  - Operator-configured roots (`PENTEST_MCP_NUCLEI_TEMPLATE_ROOTS`).
+  - Traversal and symlink refusal, YAML content validation, and safe-method http only.
+  - Tag selection is resolved by EngramSec into validated files (`-t` only).
+  - The audit record lists every selected and rejected template.
+  - **Behaviour change:** nuclei without configured roots is refused.
+- Adapter child processes no longer inherit credential-looking `PENTEST_MCP_*`/`HTB_*` variables.
+- `run_command` kills and reaps the child when the calling task is cancelled.
+- `http_probe` no longer runs a non-ProjectDiscovery `httpx` (e.g. the Python httpx CLI). It uses
+  the identity check and falls back to curl.
+
+#### Added
+- AD packs `ad.reference.attack-classes`, `ad.validation.ad-finding-validation` and
+  `ad.reporting.ad-report-fields`.
+- `methodology/ad/knowledge/patterns.yaml`: 16 sourced AD knowledge patterns, with preconditions,
+  indicators, evidence, interpretation, confidence limits and gates. Not an exploitation catalogue,
+  and validated against exploit-tool strings. Queried via `methodology_route(action='patterns', query=...)`
+  and `ctf-recon methodology patterns`.
+- The 25 v1 methodology skills are migrated to schema v2 (`scripts/methodology/migrate_skill_v1_to_v2.py`,
+  additive frontmatter only). A routing-equivalence golden test is recorded before the migration.
+- Burp Montoya extension source (`integrations/burp-montoya/`, offline Gradle build against the local
+  Burp jar) and `burp_bridge(action='import_drop')`. It compiles and passes its tests but has
+  **not been loaded into a running Burp**.
+- Platform scope import saves a raw snapshot with its SHA-256, the source URL and the retrieval
+  time, honours `Retry-After` on 429/503 (bounded), and reports truncation.
+- The Burp issue import keeps the Burp task/serial/type ids and deduplicates on the sanitized URL.
+  In bug-bounty mode a scan launch requires a named `scan_configuration`.
+- The wordlist catalog reports identical-content files (`same_content_as`, `duplicate_content_groups`)
+  and per-row confidence.
+- Tests: `test_v21_hardening.py`, `test_v21_ad_migration.py` and `test_v21_local_validation.py`
+  (real wordlists, real ffuf on 127.0.0.1, real javac/java).
+- `jsonschema` is listed in `requirements.txt` (it was already imported).
+
+#### Release-readiness audit (2026-12-02)
+- AD pattern sources verified online. Corrections:
+  - delegation and S4U are cited to MS-SFU and MS-ADA2 (not MS-KILE or MS-ADTS);
+  - flag names now match the spec (`ADS_UF_*`).
+- The README documents the V2 setup: wordlist roots, optional ProjectDiscovery tools, and building
+  and loading the Burp extension.
+- Decision record: `references/v2/V2_RELEASE_READINESS.md`.
+
 ## [1.0.1] — 2026-12-01
 
 Security and reliability hotfix from the first external validation (a HackMyVM lab).

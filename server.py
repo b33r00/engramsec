@@ -845,17 +845,17 @@ async def web_dir_scan(url: str, wordlist: Optional[str] = None, extensions: str
                        threads: Optional[int] = None, recursion_depth: int = 0,
                        auto_calibrate: bool = True, base_name: str = "index",
                        max_words: Optional[int] = None, force: bool = False,
-                       observe: bool = True, attach_to: Optional[str] = None) -> dict:
-    """Directory/file discovery on `url` (ffuf>feroxbuster>gobuster>dirsearch; tool=auto). mode
-    dir|file|ext; ffuf-style match/filter args. Soft-404 baseline + wildcard analysis. Identical run
-    reused unless force=True. Scope/rate limits enforced."""
+                       observe: bool = True, attach_to: Optional[str] = None,
+                       wordlist_profile: Optional[str] = None) -> dict:
+    """Dir/file discovery (ffuf>feroxbuster>gobuster>dirsearch), mode dir|file|ext; soft-404/wildcard
+    analysis; cached unless force. wordlist=path|wl-id, or wordlist_profile."""
     return await web.web_dir_scan(url, wordlist, extensions, tool=tool, mode=mode,
                                   match_codes=match_codes, filter_codes=filter_codes,
                                   filter_sizes=filter_sizes, filter_words=filter_words,
                                   filter_lines=filter_lines, threads=threads,
                                   recursion_depth=recursion_depth, auto_calibrate=auto_calibrate,
                                   base_name=base_name, max_words=max_words, force=force,
-                                  observe=observe, attach_to=attach_to)
+                                  observe=observe, attach_to=attach_to, wordlist_profile=wordlist_profile)
 
 
 @mcp.tool()
@@ -954,11 +954,79 @@ async def screenshot_capture(url: str, engine: str = "auto", width: int = 1280, 
 
 
 @mcp.tool()
-async def ffuf_fuzz(url_with_fuzz: str, wordlist: Optional[str] = None, extra_args: str = "") -> dict:
-    """Raw fuzzing with ffuf. `url_with_fuzz` must contain the literal FUZZ
-    keyword, e.g. 'https://target/FUZZ' or a parameter value. Falls back to
-    wfuzz if ffuf is unavailable."""
-    return await web.ffuf_fuzz(url_with_fuzz, wordlist, extra_args)
+async def ffuf_fuzz(url_with_fuzz: str, wordlist: Optional[str] = None, extra_args: str = "",
+                    wordlist_profile: Optional[str] = None, wordlist_purpose: str = "web_content",
+                    approve_state_change: bool = False, max_words: Optional[int] = None) -> dict:
+    """ffuf (wfuzz fallback); FUZZ in URL path/query. Scope-gated, rate-leased; extra_args can't override
+    target/wordlist/rate/output/proxy."""
+    return await web.ffuf_fuzz(url_with_fuzz, wordlist, extra_args, wordlist_profile=wordlist_profile,
+                               wordlist_purpose=wordlist_purpose, approve_state_change=approve_state_change,
+                               max_words=max_words)
+
+
+@mcp.tool()
+async def adapter_run(adapter: str, targets: Optional[list[str]] = None, options: Optional[dict] = None,
+                      approve: bool = False, force: bool = False) -> dict:
+    """Adapters subfinder|dnsx|naabu|httpx|katana|nuclei|interactsh|ffuf|status. Targets scope-checked;
+    gated ones need approve=True."""
+    import adapters
+    if adapter == "status":
+        return await adapters.status()
+    return await adapters.run(adapter, targets, options, approve=approve, force=force)
+
+
+@mcp.tool()
+async def burp_bridge(action: str = "health", task_id: Optional[str] = None, urls: Optional[list[str]] = None,
+                      approve: bool = False, scan_configuration: Optional[str] = None) -> dict:
+    """Local Burp: health|issue_definitions|scan_status|import_issues|import_drop (candidates)|
+    scan_launch (approve=True)."""
+    import burp_bridge as bb
+    if action == "health":
+        return bb.health()
+    if action == "issue_definitions":
+        return bb.issue_definitions()
+    if action == "scan_status" and task_id:
+        return bb.scan_status(task_id)
+    if action == "import_issues" and task_id:
+        return bb.import_issues(task_id)
+    if action == "import_drop":
+        return bb.import_drop()
+    if action == "scan_launch":
+        return await bb.scan_launch(urls or [], approve=approve, scan_configuration=scan_configuration)
+    return {"status": "error", "message": "action health|issue_definitions|scan_status(task_id)|"
+                                          "import_issues(task_id)|import_drop|scan_launch(urls, approve)"}
+
+
+@mcp.tool()
+def platform(action: str, platform: str = "generic", program: Optional[str] = None,
+             from_file: Optional[str] = None, out_path: Optional[str] = None,
+             finding_id: Optional[str] = None) -> dict:
+    """HackerOne/Bugcrowd, read-only: scope_import (inactive candidate YAML) | report_draft (verified
+    finding; never submitted)."""
+    import platforms
+    if action == "scope_import":
+        return platforms.scope_import(platform, program, out_path=out_path, from_file=from_file)
+    if action == "report_draft" and finding_id:
+        return platforms.report_draft(finding_id, platform)
+    return {"status": "error", "message": "action scope_import(platform, program) | report_draft(finding_id)"}
+
+
+@mcp.tool()
+def wordlist_catalog(action: str = "list", purpose: Optional[str] = None, query: Optional[str] = None,
+                     wordlist: Optional[str] = None, profile: Optional[str] = None, limit: int = 25,
+                     install: Optional[dict] = None) -> dict:
+    """Wordlists: list|show|refresh|roots|add_root|remove_root|select (profile+purpose->why)|install
+    ({collection,ref,sha256,dest_root}, pinned)."""
+    import wordlist_manager as wlm
+    if action == "select":
+        return wlm.select(profile=profile, purpose=purpose or "web_content", wordlist=wordlist)
+    if action == "install":
+        i = install or {}
+        return wlm.install_collection(i.get("collection", ""), i.get("ref", ""), i.get("sha256", ""),
+                                      i.get("dest_root", ""))
+    wid = wordlist if (wordlist or "").startswith("wl-") else None
+    return wlm.catalog(action=action, purpose=purpose, query=query, wordlist_id_=wid,
+                       path=None if wid else wordlist, limit=limit)
 
 
 @mcp.tool()
@@ -1023,6 +1091,29 @@ def methodology_mark(skill_id: str, status: str, note: Optional[str] = None,
     trace). Link the findings and trace runs that support the status."""
     return _meth(methmod.methodology_mark, skill_id, status, note=note, finding_ids=finding_ids,
                  run_ids=run_ids, engagement=engagement)
+
+
+@mcp.tool()
+def methodology_route(action: str = "capabilities", skill_id: Optional[str] = None, node: Optional[str] = None,
+                      status: Optional[str] = None, note: Optional[str] = None, query: Optional[str] = None,
+                      engagement: Optional[str] = None) -> dict:
+    """capabilities|workflow (DAG of skill_id)|mark_node|validate|patterns (AD knowledge). Never executes."""
+    import methodology_v2 as mv2
+    if action == "patterns":
+        return mv2.pattern_search(query, skill_id=skill_id)
+    if action == "capabilities":
+        return mv2.route_summary(get_config().mode)
+    if action == "workflow" and skill_id:
+        return _meth(mv2.workflow_plan, skill_id, engagement=engagement)
+    if action == "mark_node" and skill_id and node and status:
+        return _meth(mv2.mark_node, skill_id, node, status, note=note, engagement=engagement)
+    if action == "validate":
+        v = methmod.validate_all()
+        reg = mv2.validate_registries() + mv2.validate_patterns()
+        return {"status": "ok", "ok": v["ok"] and not reg, "errors": v["errors"], "registry_issues": reg,
+                "issues": {k: i for k, i in v["skills"].items() if i}}
+    return {"status": "error", "message": "action capabilities | workflow(skill_id) | "
+                                          "mark_node(skill_id,node,status) | validate | patterns(query)"}
 
 
 # ---- P7: network & service enumeration (read-only; driven by scan results) ----

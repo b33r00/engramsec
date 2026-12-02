@@ -12,7 +12,7 @@ skills:
     modes: [ctf, bugbounty]
     summary: start / resume an engagement, scope, checkpoints, hypotheses
     signals: [no_engagement, fresh_engagement, resume]
-    methodology: []
+    methodology: [core.engagement.kickoff, core.engagement.roe-and-gates, core.engagement.ethical-escalation]
     trees: [tree.initial-recon]
     artifact_tools: []
   ctf-investigator:
@@ -37,7 +37,8 @@ skills:
               no_services]
     methodology: [ctf.network.smb-enumeration, ctf.network.ftp-enumeration, ctf.network.ssh-enumeration,
                   ctf.network.smtp-enumeration, ctf.network.snmp-enumeration, ctf.network.rdp-enumeration,
-                  ctf.network.dns-enumeration, ctf.initial-recon.port-scan]
+                  ctf.network.dns-enumeration, ctf.initial-recon.port-scan,
+                  network.fingerprint.service-correlation]
     trees: [tree.network-services]
     artifact_tools: [scan_quick, scan_tcp, scan_udp, nmap_scan, smb_enum, ftp_enum, ssh_enum, smtp_enum, snmp_enum,
                      rdp_enum, dns_lookup, dns_zone_transfer]
@@ -46,7 +47,8 @@ skills:
     summary: HTTP surface mapping, directories, vhosts, crawling
     signals: [service_http, web_endpoints]
     methodology: [ctf.web.web-surface-mapping, ctf.web.vhost-discovery, bugbounty.web.web-surface-mapping,
-                  bugbounty.web.configuration-review]
+                  bugbounty.web.configuration-review, web.client.cors-csrf-framing,
+                  web.input.file-and-path-handling]
     trees: [tree.web-enumeration]
     artifact_tools: [http_probe, web_dir_scan, sitemap_build, vhost_enum, nikto_scan, screenshot_capture, ffuf_fuzz]
   api-security:
@@ -55,21 +57,25 @@ skills:
     signals: [api_endpoints, jwt_seen, auth_endpoints]
     methodology: [bugbounty.api.api-security-review, bugbounty.authentication.authentication-testing,
                   bugbounty.authorization.authorization-testing, bugbounty.input-validation.input-handling-review,
-                  bugbounty.business-logic.business-logic-review]
+                  bugbounty.business-logic.business-logic-review, web.tokens.jwt-oauth,
+                  web.input.injection-verification, web.ssrf.ssrf-verification,
+                  web.logic.race-condition-assessment]
     trees: [tree.api-testing, tree.authentication, tree.authorization]
     artifact_tools: [jwt_analyze, http_repeat, http_diff, sitemap_build, http_probe]
   active-directory:
     modes: [ctf]
     summary: read-only AD/LDAP/Kerberos enumeration (no spraying, roasting, relay)
     signals: [service_ldap, service_kerberos, smb_domain]
-    methodology: [ctf.active-directory.ad-read-only-enumeration, ctf.windows.windows-host-enumeration]
+    methodology: [ctf.active-directory.ad-read-only-enumeration, ctf.windows.windows-host-enumeration,
+                  ad.engagement.ad-methodology, ad.adcs.pki-assessment, ad.analysis.attack-paths,
+                  ad.reference.attack-classes, ad.validation.ad-finding-validation, ad.reporting.ad-report-fields]
     trees: [tree.active-directory]
     artifact_tools: [ldap_enum, smb_enum, dns_lookup]
   finding-validation:
     modes: [ctf, bugbounty]
     summary: verify candidate findings with evidence; never auto-confirm
     signals: [candidate_findings, open_output_flags]
-    methodology: []
+    methodology: [validation.finding.finding-gate, validation.evidence.evidence-hygiene]
     trees: [tree.vulnerability-verification]
     artifact_tools: []
   evidence-management:
@@ -83,6 +89,7 @@ skills:
     modes: [ctf, bugbounty]
     summary: document verified findings with evidence and reproduction
     signals: [verified_findings]
-    methodology: [bugbounty.reporting.finding-documentation, ctf.initial-recon.findings-tracking]
+    methodology: [bugbounty.reporting.finding-documentation, ctf.initial-recon.findings-tracking,
+                  reporting.finding.report-draft, reporting.finding.retest]
     trees: [tree.finding-documentation]
     artifact_tools: []

@@ -157,7 +157,8 @@ def cmd_web_dir(args) -> int:
                                    filter_words=args.fw, filter_lines=args.fl, threads=args.threads,
                                    recursion_depth=args.depth, auto_calibrate=not args.no_calibrate,
                                    base_name=args.base_name, max_words=args.max_words, force=args.force,
-                                   observe=not args.no_observe, attach_to=args.attach_to))
+                                   observe=not args.no_observe, attach_to=args.attach_to,
+                                   wordlist_profile=args.wordlist_profile))
     _emit(result)
     return _exit_for(result)
 
@@ -250,9 +251,61 @@ def cmd_screenshot(args) -> int:
 
 def cmd_ffuf(args) -> int:
     from tools import web
-    result = _run(web.ffuf_fuzz(args.url, args.wordlist, args.extra))
+    result = _run(web.ffuf_fuzz(args.url, args.wordlist, args.extra, wordlist_profile=args.wordlist_profile,
+                                wordlist_purpose=args.wordlist_purpose,
+                                approve_state_change=args.approve_state_change, max_words=args.max_words))
     _emit(result)
     return _exit_for(result)
+
+
+def cmd_adapter(args) -> int:
+    import adapters
+    if args.action == "status":
+        result = _run(adapters.status())
+    else:
+        result = _run(adapters.run(args.name, args.targets, json.loads(args.options), approve=args.approve,
+                                   timeout=args.timeout, force=args.force))
+    _emit(result)
+    return 0 if result.get("status") in ("ok", "ran") else 1
+
+
+def cmd_burp(args) -> int:
+    import burp_bridge as bb
+    if args.action == "health":
+        result = bb.health()
+    elif args.action == "issue_definitions":
+        result = bb.issue_definitions()
+    elif args.action == "scan_status":
+        result = bb.scan_status(args.task_id)
+    elif args.action == "import_issues":
+        result = bb.import_issues(args.task_id)
+    else:
+        result = _run(bb.scan_launch(args.urls or [], approve=args.approve,
+                                     scan_configuration=args.scan_configuration))
+    _emit(result)
+    return 0 if result.get("status") in ("ok", "ran") else 1
+
+
+def cmd_platform(args) -> int:
+    import platforms
+    if args.action == "scope-import":
+        result = platforms.scope_import(args.platform, args.program, out_path=args.out, from_file=args.from_file)
+    else:
+        result = platforms.report_draft(args.finding, args.platform)
+    _emit(result)
+    return 0 if result.get("status") == "ok" else 1
+
+
+def cmd_wordlists(args) -> int:
+    import wordlist_manager as wlm
+    if args.action == "select":
+        result = wlm.select(profile=args.profile, purpose=args.purpose or "web_content", tech=args.tech,
+                            wordlist=args.wl_id or args.path)
+    else:
+        result = wlm.catalog(action=args.action, purpose=args.purpose, query=args.query, wordlist_id_=args.wl_id,
+                             path=args.path, limit=args.limit, offset=args.offset)
+    _emit(result)
+    return 0 if result.get("status") == "ok" else 1
 
 
 def cmd_nikto(args) -> int:
@@ -627,9 +680,15 @@ def cmd_methodology(args) -> int:
             out = m.methodology_mark(args.skill_id, args.status, note=args.note,
                                      finding_ids=args.finding or None, run_ids=args.run or None,
                                      engagement=args.engagement)
+        elif c == "patterns":
+            import methodology_v2 as mv2
+            out = mv2.pattern_search(args.pattern_query, skill_id=args.skill, category=args.category,
+                                     limit=args.limit)
         else:
+            import methodology_v2 as mv2
             v = m.validate_all()
-            out = {"status": "ok" if v["ok"] else "error", **v}
+            reg = mv2.validate_registries() + mv2.validate_patterns()
+            out = {"status": "ok" if v["ok"] and not reg else "error", **v, "registry_issues": reg}
     except m.MethodologyError as e:
         out = {"status": "error", "message": str(e)}
     _emit(out)
@@ -875,6 +934,9 @@ def build_parser() -> argparse.ArgumentParser:
     _add_engagement_arg(m5); m5.set_defaults(func=cmd_methodology)
     m6 = msub.add_parser("validate", help="validate catalog, skills (schema/sections/size/mode) and trees")
     m6.set_defaults(func=cmd_methodology)
+    m7 = msub.add_parser("patterns", help="search AD knowledge patterns (knowledge only; an exact id = full entry)")
+    m7.add_argument("pattern_query", nargs="?"); m7.add_argument("--skill"); m7.add_argument("--category")
+    m7.add_argument("--limit", type=int, default=10); m7.set_defaults(func=cmd_methodology)
 
     # ---- P7 service enumeration ----
     sp = sub.add_parser("smb-enum", help="read-only SMB enumeration (smbclient/rpcclient/nmap)")
@@ -1011,6 +1073,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--threads", type=int, help="capped by config threads")
     sp.add_argument("--depth", type=int, default=0, help="recursion depth (0 = none)")
     sp.add_argument("--max-words", type=int, help="cap wordlist entries")
+    sp.add_argument("--wordlist-profile", help="small|medium|large|api|technology:<tech> (Wordlist Manager)")
     sp.add_argument("--no-calibrate", action="store_true", help="skip soft-404 baseline / ffuf -ac")
     _add_p6_common(sp)
     sp.set_defaults(func=cmd_web_dir)
@@ -1092,7 +1155,51 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("url")
     sp.add_argument("--wordlist")
     sp.add_argument("--extra", default="")
+    sp.add_argument("--wordlist-profile", help="small|medium|large|api|technology:<tech>")
+    sp.add_argument("--wordlist-purpose", default="web_content",
+                    help="web_content|parameters|api|dns|backup_config|extensions")
+    sp.add_argument("--approve-state-change", action="store_true", help="allow non-safe method / body fuzzing")
+    sp.add_argument("--max-words", type=int)
     sp.set_defaults(func=cmd_ffuf)
+
+    sp = sub.add_parser("adapter", help="V2 adapters: status | run <name> <targets...>")
+    sp.add_argument("action", choices=["status", "run"])
+    sp.add_argument("name", nargs="?")
+    sp.add_argument("targets", nargs="*")
+    sp.add_argument("--options", default="{}", help="JSON object of adapter options")
+    sp.add_argument("--approve", action="store_true", help="operator approval for gated adapters")
+    sp.add_argument("--force", action="store_true")
+    sp.add_argument("--timeout", type=int)
+    sp.set_defaults(func=cmd_adapter)
+
+    sp = sub.add_parser("burp", help="Burp Pro REST bridge (local)")
+    sp.add_argument("action", choices=["health", "issue_definitions", "scan_status", "import_issues", "scan_launch"])
+    sp.add_argument("--task-id")
+    sp.add_argument("--url", action="append", dest="urls")
+    sp.add_argument("--approve", action="store_true")
+    sp.add_argument("--config", dest="scan_configuration")
+    sp.set_defaults(func=cmd_burp)
+
+    sp = sub.add_parser("platform", help="HackerOne/Bugcrowd read-only scope import and report drafts")
+    sp.add_argument("action", choices=["scope-import", "report-draft"])
+    sp.add_argument("--platform", default="generic")
+    sp.add_argument("--program")
+    sp.add_argument("--from-file")
+    sp.add_argument("--out")
+    sp.add_argument("--finding")
+    sp.set_defaults(func=cmd_platform)
+
+    sp = sub.add_parser("wordlists", help="Wordlist Manager: local catalog / selection (no downloads)")
+    sp.add_argument("action", choices=["list", "show", "refresh", "roots", "add_root", "remove_root", "select"])
+    sp.add_argument("--purpose")
+    sp.add_argument("--query")
+    sp.add_argument("--id", dest="wl_id")
+    sp.add_argument("--path")
+    sp.add_argument("--profile")
+    sp.add_argument("--tech")
+    sp.add_argument("--limit", type=int, default=25)
+    sp.add_argument("--offset", type=int, default=0)
+    sp.set_defaults(func=cmd_wordlists)
 
     sp = sub.add_parser("nikto", help="web server vuln/misconfig scan")
     sp.add_argument("url")

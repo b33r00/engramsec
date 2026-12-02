@@ -1,6 +1,6 @@
 # EngramSec
 
-**Version 1.0.0** · [Changelog](CHANGELOG.md) · License: [PolyForm Shield 1.0.0](LICENSE) (source-available)
+**Version 1.0.1** (latest release) · **V2: in development, unreleased** ([status](#v2-development-status-unreleased)) · [Changelog](CHANGELOG.md) · License: [PolyForm Shield 1.0.0](LICENSE) (source-available)
 
 EngramSec is a local-first, Claude Code-native penetration-testing platform built on the
 Model Context Protocol (MCP). It is meant for **authorized** work only: CTF labs and
@@ -60,12 +60,79 @@ The same core functions are exposed three ways: as MCP tools, as the `ctf-recon`
 (`cli.py`) and as standalone scripts (`scripts/`). The repository layout is shown under
 [Repository layout](#repository-layout).
 
+## V2 development status (unreleased)
+
+The `v2-dev` branch carries V2 work that is **not released**. Version 1.0.1 is the latest
+release. Everything below is additive: the 86 v1 tools keep their names and parameters. The
+details are in [`references/v2/`](references/v2/):
+- `ENGRAMSEC_V2.md`;
+- `COMPATIBILITY_MATRIX.md`;
+- `V2_GAP_REPORT.md`;
+- `V2_HARDENING_REPORT.md`.
+
+**Architecture.** V2 adds five MCP tools to the existing scope, evidence, trace and execution
+policy. Every active V2 operation goes through `Config.scope_check` and `tools/runner.py`. There is
+no second store or authorization engine.
+- `wordlist_catalog`
+- `methodology_route` (also `action='patterns'` for AD knowledge)
+- `adapter_run`
+- `burp_bridge`
+- `platform`
+
+**Integration status on the development host.** "Verified" means it was exercised for real; mocks
+and fake binaries are labelled as such.
+
+| Component | Status |
+|---|---|
+| Wordlist Manager | Verified against the real `/usr/share/wordlists` tree, including SecLists at `/usr/share/wordlists/SecLists`. `/usr/share/seclists` is absent and is not claimed. Nothing is downloaded. |
+| ffuf | Verified: the real binary was run against a 127.0.0.1 fixture through `web_dir_scan`, `ffuf_fuzz` and `adapter_run`. |
+| subfinder | Real binary identity-checked only. Running it queries third parties: approval gate. |
+| dnsx, naabu, PD httpx, katana, nuclei, interactsh-client | **Not installed here: fake-binary tests only.** Unverified against real binaries. |
+| Burp REST bridge | **Mock transport only.** Endpoint and field names are unverified against a running Burp. |
+| Burp Montoya extension | Source compiles against the real Montoya API (local Burp jar). The Java tests and the Java → Python drop round trip pass. **Not yet loaded into a running Burp.** |
+| HackerOne / Bugcrowd scope import | **Mock transport only.** Imports are inactive candidates; they never authorize. |
+
+**Limitations.**
+- Tool metadata sits only just inside its budget (40.1% below the v1 baseline against a required 40%).
+- Wordlist classification is heuristic and reports its confidence.
+- nuclei runs only templates from operator-configured trusted roots
+  (`PENTEST_MCP_NUCLEI_TEMPLATE_ROOTS`) that pass EngramSec's content policy.
+
+**V2 setup (optional; all of it is local).**
+- **Wordlists.**
+  - Discovered read-only under `/usr/share/wordlists` (including `SecLists/`),
+    `/usr/share/seclists`, `/usr/share/dirb/wordlists` and `/usr/share/dirbuster/wordlists`,
+    plus the bundled lists. Roots that don't exist are reported, not errors.
+  - Add roots with `PENTEST_MCP_WORDLIST_ROOTS=/abs/a:/abs/b` or
+    `wordlist_catalog(action='add_root')`. Then run `wordlist_catalog(action='refresh')`.
+  - An explicit `wordlist=` path always wins over profiles. Nothing is downloaded unless you run
+    the explicit `wordlist_catalog(action='install', ...)` with a pinned SHA-256.
+- **ProjectDiscovery tools** (dnsx, naabu, httpx, katana, nuclei, interactsh-client) are optional
+  and never installed by EngramSec. Check them with `adapter_run(adapter='status')`. A binary
+  called `httpx` that is not ProjectDiscovery's (e.g. the Python httpx CLI) is refused.
+  - nuclei needs `PENTEST_MCP_NUCLEI_TEMPLATE_ROOTS`.
+  - interactsh needs `PENTEST_MCP_INTERACTSH_SERVER`, and optionally
+    `PENTEST_MCP_INTERACTSH_TOKEN_FILE` (an owner-only, 0600 file).
+- **Burp Montoya extension** (`integrations/burp-montoya/`; JDK 21 and Gradle; **not yet tested
+  inside a running Burp**). To build and load it:
+  1. Build offline against your own Burp jar:
+     `gradle --offline jar -PburpJar=/path/to/burpsuite_pro.jar`.
+  2. Create a drop directory with `mkdir -m 700 ~/engramsec-drop`.
+  3. Start Burp with `PENTEST_MCP_BURP_DROP=$HOME/engramsec-drop` in its environment.
+  4. In Burp, go to Extensions → Add → Java and choose `build/libs/engramsec-burp-montoya.jar`.
+  5. Right-click the items you selected → "Send to EngramSec".
+  6. Back in EngramSec, run `burp_bridge(action='import_drop')`.
+
+  Imports are scope-checked, re-redacted, and stored as candidates. Step-by-step verification:
+  `references/v2/V2_RELEASE_READINESS.md` (section F).
+
 ## Requirements
 
 - Linux. Developed and tested on Arch Linux. Package hints exist for pacman, apt, xbps,
   apk and emerge.
 - Python. Tested on **Python 3.14**; older versions are untested.
-- Python packages from `requirements.txt`: `mcp` SDK **2.x**, `httpx`, `PyYAML`, `python-dotenv`.
+- Python packages from `requirements.txt`: `mcp` SDK **2.x**, `httpx`, `PyYAML`, `python-dotenv`,
+  `jsonschema`.
 - Claude Code, as the MCP host.
 - External scanners, all optional. Each tool reports what is missing, with an install
   hint, and falls back to an alternative where one exists:

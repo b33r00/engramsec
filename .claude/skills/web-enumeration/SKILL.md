@@ -16,6 +16,7 @@ HTTP services (`service_inventory`, `http_probe`) or endpoints (`endpoint_invent
 2. `methodology_next(tree='tree.web-enumeration')` → choose the branch; load one method with `methodology_show(id)`.
 3. Map: `http_probe` → `sitemap_build` (crawl + robots/sitemaps) → `web_dir_scan` (wordlist is scope-filtered) → `vhost_enum` (CTF names / in-scope names) → `screenshot_capture` if useful.
 4. Compare responses with `http_repeat` / `http_diff` rather than re-scanning.
+   Wordlists: `wordlist_catalog(action='select', profile=...)` explains the pick; pass `wordlist_profile` (small|medium|large|api|technology:<tech>) to `web_dir_scan`/`ffuf_fuzz`. Optional engines: `adapter_run('status')` → `adapter_run('httpx'|'katana', [urls])`.
 5. API or JWT signals → api-security.
 
 ## Interpreting results

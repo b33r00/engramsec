@@ -1,0 +1,20 @@
+# OWASP WSTG v4.2 category index -> EngramSec owner skills.
+# Identifiers and links only (no WSTG text is reproduced; WSTG is CC BY-SA 4.0,
+# (c) OWASP Foundation). Per-engagement test-case state is NOT stored here: it is
+# the methodology status of the owner skill in sessions/<slug>/methodology/status.json.
+taxonomy: owasp-wstg
+version: '4.2'
+url: https://owasp.org/www-project-web-security-testing-guide/v42/
+categories:
+  INFO: {owners: [bugbounty.reconnaissance.asset-discovery, bugbounty.web.web-surface-mapping, ctf.web.web-surface-mapping]}
+  CONF: {owners: [bugbounty.web.configuration-review]}
+  IDNT: {owners: [bugbounty.authentication.authentication-testing]}
+  ATHN: {owners: [bugbounty.authentication.authentication-testing]}
+  ATHZ: {owners: [bugbounty.authorization.authorization-testing, web.input.file-and-path-handling]}
+  SESS: {owners: [bugbounty.authentication.authentication-testing, web.tokens.jwt-oauth, web.client.cors-csrf-framing]}
+  INPV: {owners: [bugbounty.input-validation.input-handling-review, web.input.injection-verification, web.ssrf.ssrf-verification]}
+  ERRH: {owners: [bugbounty.web.configuration-review]}
+  CRYP: {owners: [bugbounty.web.configuration-review]}
+  BUSL: {owners: [bugbounty.business-logic.business-logic-review, web.logic.race-condition-assessment]}
+  CLNT: {owners: [web.client.cors-csrf-framing]}
+  APIT: {owners: [bugbounty.api.api-security-review]}

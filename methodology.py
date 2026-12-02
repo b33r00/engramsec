@@ -142,7 +142,7 @@ def load_skill(path: Path) -> dict:
     text = path.read_text()
     meta, body = _split_frontmatter(text)
     return {"meta": meta, "body": body, "sections": _sections(body), "bytes": len(text.encode()),
-            "path": str(path)}
+            "path": str(path), "frontmatter_text": text[: len(text) - len(body)] if body else text}
 
 
 def _skill_path(root: Path, entry: dict) -> Path:
@@ -200,7 +200,11 @@ def validate_skill(sk: dict, catalog: dict, all_ids: set, today: Optional[date] 
         jsonschema.validate(json.loads(json.dumps(meta, default=str)), _schema())
     except jsonschema.ValidationError as e:
         issues.append({"severity": "error", "code": "schema", "detail": f"{'/'.join(map(str, e.path))}: {e.message}"})
-    if sk["bytes"] > MAX_SKILL_BYTES:
+    v2 = meta.get("schema_version") == 2
+    if v2:  # V2: frontmatter (routing metadata) and body budgets are separate
+        import methodology_v2
+        issues += methodology_v2.validate_v2(sk, all_ids)
+    elif sk["bytes"] > MAX_SKILL_BYTES:
         issues.append({"severity": "error", "code": "size",
                        "detail": f"SKILL.md is {sk['bytes']} bytes (> {MAX_SKILL_BYTES}); move detail to references/"})
     for s in REQUIRED_SECTIONS:
@@ -214,8 +218,12 @@ def validate_skill(sk: dict, catalog: dict, all_ids: set, today: Optional[date] 
     if top in ("ctf", "bugbounty") and modes != {top}:
         issues.append({"severity": "error", "code": "mode-separation",
                        "detail": f"skill under {top}/ must have modes [{top}] only, has {sorted(modes)}"})
+    known_tools = KNOWN_TOOLS
+    if v2:
+        import methodology_v2
+        known_tools = methodology_v2.registered_tools()
     for t in meta.get("mcp_tools", []) + [a.get("tool") for a in meta.get("actions", [])]:
-        if t and t not in KNOWN_TOOLS:
+        if t and t not in known_tools:
             issues.append({"severity": "error", "code": "tool",
                            "detail": f"unknown or non-enumeration tool {t!r}"})
     for f in meta.get("follow_up", []):
@@ -600,13 +608,26 @@ def methodology_list(mode: Optional[str] = None, category: Optional[str] = None,
     methodologies are kept separate); pass mode explicitly to browse the other."""
     cat, skills, problems = _load_all()
     mode = mode or get_config().mode
+    shared_view = mode == "shared"  # V2 shared packs applicable to the current mode, on demand
+    if shared_view:
+        mode = get_config().mode
     status = load_status(engagement)
-    rows = []
+    rows, shared = [], []
     for e in cat.get("skills", []):
         sk = skills.get(e["id"])
         m = sk["meta"] if sk else {}
         modes = m.get("modes") or e.get("modes") or []
         if mode != "all" and mode not in modes:
+            continue
+        own = mode == "all" or e["id"].startswith(mode + ".")
+        if shared_view and own:
+            continue
+        if not shared_view and not own:
+            # V2 shared packs (core/validation/reporting/web/ad/network) are only counted at L1:
+            # the mode's own methodology stays separate and the list stays compact
+            if (not category or category == e.get("category")) and (not query or query.lower() in (
+                    e["id"] + " " + str(m.get("name")) + " " + str(m.get("description"))).lower()):
+                shared.append(e["id"])
             continue
         if category and category != e.get("category"):
             continue
@@ -619,7 +640,9 @@ def methodology_list(mode: Optional[str] = None, category: Optional[str] = None,
     out = {"status": "ok", "mode": mode, "count": len(rows), "skills": rows,
            "problems": [p for p in problems if p["problem"] != "uncatalogued"],
            "hint": "methodology_next() for context-aware recommendations; methodology_show(id) to load one skill."}
-    if include_trees:
+    if shared:
+        out["shared"] = {"count": len(shared), "list": "methodology_list(mode='shared')"}
+    if include_trees and not shared_view:
         out["trees"] = [{"id": t["id"], "name": t.get("name"), "modes": t.get("modes")}
                         for t in cat.get("trees", []) if mode == "all" or mode in t.get("modes", [])]
     return out
@@ -661,7 +684,16 @@ def methodology_show(item_id: str, section: Optional[str] = None, reference: Opt
         _meter("section", len(body), f"{item_id}#{section}", engagement)
         return {"status": "ok", "type": "skill_section", "skill": item_id, "section": section, "text": body}
     _meter("skill", sk["bytes"], item_id, engagement)
-    return {"status": "ok", "type": "skill", "id": item_id, "meta": json.loads(json.dumps(meta, default=str)),
+    shown = json.loads(json.dumps(meta, default=str))
+    if meta.get("schema_version") == 2:
+        import methodology_v2
+        hidden = [k for k in methodology_v2.ROUTING_ONLY if k in shown]
+        for k in hidden:
+            shown.pop(k)
+        if hidden:
+            shown["_routing_metadata"] = ("evaluated server-side (" + ", ".join(hidden) + "); "
+                                          "methodology_route(action='workflow', skill_id=...) for the DAG state")
+    return {"status": "ok", "type": "skill", "id": item_id, "meta": shown,
             "body": sk["body"], "bytes": sk["bytes"], "references": refs,
             "current_status": (load_status(engagement).get(item_id) or {}).get("status", "not_started")}
 
@@ -785,6 +817,11 @@ def _recommend_skill(sk: dict, ctx: Context) -> dict:
     sid = m["id"]
     st = (ctx.status.get(sid) or {}).get("status", "not_started")
     sr = m.get("scope_requirements", {})
+    if m.get("schema_version") == 2:  # V2: deprecation, negative triggers, capability availability
+        import methodology_v2
+        pre = methodology_v2.route(sk, ctx)
+        if pre:
+            return pre
     if ctx.cfg.is_bugbounty and not ctx.scope and sr.get("requires_defined_scope", True):
         # would this skill be relevant if scope existed? -> report as blocked (fail-closed), never recommend
         ctx.ignore_scope = True
@@ -867,7 +904,22 @@ def _recommend_skill(sk: dict, ctx: Context) -> dict:
             "why": trig.reasons[:5] or ["applicable in this mode"],
             "targets": [t.get("evidence") for t in targets[:5]], "actions": actions[:6],
             "needs_confirmation": [c for c in confirm if c],
+            **_v2_gate_fields(sk, ctx),
             "executed": False, "requires_decision": True}
+
+
+def _v2_gate_fields(sk: dict, ctx) -> dict:
+    if sk["meta"].get("schema_version") != 2:
+        return {}
+    import methodology_v2
+    g = methodology_v2.gate_requirements(sk, ctx.mode)
+    out = {}
+    if g:
+        out["requires_approval"] = [x for x in g if x["kind"] in ("approval", "config")]
+        out["never_offered"] = [x["gate"] for x in g if x["kind"] == "unsupported"]
+    if sk["meta"].get("workflow"):
+        out["workflow"] = f"methodology_route(action='workflow', skill_id='{sk['meta']['id']}')"
+    return out
 
 
 def methodology_next(limit: int = 5, tree: Optional[str] = None, include_blocked: bool = True,
@@ -878,18 +930,21 @@ def methodology_next(limit: int = 5, tree: Optional[str] = None, include_blocked
     ctx = Context(engagement)
     if tree:
         return _traverse(tree, ctx, skills, limit)
-    recs, blocked, prereq, oos, done = [], [], [], [], []
+    recs, blocked, prereq, oos, done, na, unavail = [], [], [], [], [], [], []
     for sid, sk in skills.items():
         if ctx.mode not in (sk["meta"].get("modes") or []):
             continue
         r = _recommend_skill(sk, ctx)
         {"recommend": recs, "blocked": blocked, "prereq": prereq, "out_of_scope": oos,
-         "done": done}.get(r["class"], []).append(r)
+         "done": done, "not_applicable": na, "unavailable": unavail}.get(r["class"], []).append(r)
     recs.sort(key=lambda r: (-r["score"], r["id"]))
+    shared = [r for r in recs if not r["id"].startswith(ctx.mode + ".")]
+    recs = [r for r in recs if r["id"].startswith(ctx.mode + ".")]
     out = {"status": "ok", "mode": ctx.mode, "scope": ctx.scope[:10],
            "context": {"services": len(ctx.services), "web_endpoints": len(ctx.endpoints),
                        "findings": len(ctx.findings), "executions": sum(len(v) for v in ctx.ran.values())},
            "recommendations": recs[:limit], "more": max(0, len(recs) - limit),
+           "shared_recommendations": shared[:limit],
            "executed": False,
            "policy": "Recommendations only — nothing was executed. Claude Code / the user decides; every "
                      "suggested tool still passes the central scope, mode and enumeration-only policy."}
@@ -897,6 +952,10 @@ def methodology_next(limit: int = 5, tree: Optional[str] = None, include_blocked
         out["blocked"] = [{"id": b["id"], "reason": b["reason"]} for b in blocked][:10]
         out["missing_prerequisites"] = [{"id": p["id"], "missing": p["missing_prerequisites"]} for p in prereq][:10]
         out["excluded_out_of_scope"] = oos[:10]
+        if na:
+            out["not_applicable_now"] = [{"id": x["id"], "reason": x["reason"]} for x in na][:10]
+        if unavail:
+            out["unavailable"] = [{"id": x["id"], "reason": x["reason"]} for x in unavail][:10]
     out["completed_or_na"] = len(done)
     if problems:
         out["catalog_problems"] = [p for p in problems if p["problem"] != "uncatalogued"]

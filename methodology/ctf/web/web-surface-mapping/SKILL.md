@@ -3,8 +3,8 @@ id: ctf.web.web-surface-mapping
 name: Web technology and surface mapping (CTF)
 description: Fingerprint each HTTP service, build its site map and discover content so later testing targets real
   endpoints.
-version: 1.0.0
-last_reviewed: '2026-11-30'
+version: 1.1.0
+last_reviewed: '2026-12-02'
 review_interval_days: 365
 modes:
 - ctf
@@ -59,6 +59,13 @@ license:
   spdx: CC-BY-SA-4.0
   attribution: Test IDs/titles reference OWASP WSTG v4.2 © OWASP Foundation (CC BY-SA 4.0). Wording original; not
     affiliated with or endorsed by OWASP.
+schema_version: 2
+negative_triggers: {always: false}
+capabilities: {required: [web.crawl, web.content_discovery, web.screenshot, evidence.manage], optional: [http.probe, web.fingerprint]}
+risk_gates: []
+completion: {notes: manual via methodology_mark (v1 semantics)}
+context_budget: {skill_bytes: 1280, load: on_demand}
+provenance: [{source: engramsec, decision: ORIGINAL, note: v1 skill; migrated to schema v2 in V2.1 without routing changes}]
 ---
 
 ## Objectives

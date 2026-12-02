@@ -12,6 +12,7 @@ description: >-
 Findings with `verification_status='verified'` and evidence ids.
 
 ## Workflow
+0. V2: `platform(action='report_draft', finding_id=..., platform=...)` — verified findings only, local draft, never submitted.
 1. `finding_list(verification_status='verified')`; `finding_show(id)` per finding.
 2. `methodology_show('<documentation id>')` once for the structure (title, impact, reproduction, evidence, remediation).
 3. Pull exact proof: `finding_capsule(id)` (sanitized steps + evidence hashes) and selective `artifact_read` excerpts — quote only what supports the claim.

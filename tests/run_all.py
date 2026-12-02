@@ -17,7 +17,11 @@ SUITES = ["test_local_first.py", "test_p4_evidence.py", "test_p5_replay.py", "te
           "test_engagement_state.py", "test_metrics.py",
           "test_artifact_index.py", "test_native_skills.py",
           "test_evidence_integrity.py", "test_evidence_field_collisions.py",
-          "test_step8_stabilization.py", "test_v101_hotfix.py"]
+          "test_step8_stabilization.py", "test_v101_hotfix.py",
+          # EngramSec V2
+          "test_v2_wordlists.py", "test_v2_skills.py", "test_v2_adapters.py", "test_v2_integrations.py",
+          # EngramSec V2.1 hardening
+          "test_v21_hardening.py", "test_v21_ad_migration.py", "test_v21_local_validation.py"]
 
 
 def _real_sessions_snapshot() -> dict:

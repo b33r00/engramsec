@@ -1,0 +1,64 @@
+# EngramSec V2 capability registry (authoritative).
+#
+# Skills request CAPABILITY IDS, never binaries or shell commands. A capability is
+# implemented by one or more MCP tools (which all pass the central scope, mode,
+# rate and redaction policy). `binaries` are informational: availability is
+# reported by dependency_status / the adapter health checks, nothing is installed.
+#
+# status: available   — implemented by an existing tool
+#         v2          — implemented in V2 through the adapter contract
+#         planned     — designed, NOT implemented (routing reports it as unavailable)
+#         unsupported — never offered; the gate explains the refusal
+registry_version: 1
+capabilities:
+  recon.scope_review:        {status: available, tools: [scope_show, scope_check, scope_validate], modes: [ctf, bugbounty]}
+  recon.subdomain.passive:   {status: available, tools: [subdomain_enum, adapter_run], adapters: [subfinder], binaries: [subfinder], modes: [bugbounty, ctf]}
+  dns.resolve:               {status: available, tools: [dns_lookup, dns_resolve, adapter_run], adapters: [dnsx], binaries: [dnsx], modes: [ctf, bugbounty]}
+  dns.zone_transfer:         {status: available, tools: [dns_zone_transfer], modes: [ctf, bugbounty]}
+  net.port_discovery:        {status: available, tools: [scan_quick, scan_tcp, scan_udp, nmap_scan, adapter_run], adapters: [naabu], binaries: [nmap, naabu], modes: [ctf, bugbounty], gate: gate.active_scan_bugbounty}
+  net.service_fingerprint:   {status: available, tools: [nmap_scan, service_inventory], modes: [ctf, bugbounty]}
+  http.probe:                {status: available, tools: [http_probe, adapter_run], adapters: [httpx], binaries: [httpx], modes: [ctf, bugbounty]}
+  http.replay:               {status: available, tools: [http_repeat], modes: [ctf, bugbounty]}
+  http.compare:              {status: available, tools: [http_diff], modes: [ctf, bugbounty]}
+  web.crawl:                 {status: available, tools: [sitemap_build, adapter_run], adapters: [katana], binaries: [katana], modes: [ctf, bugbounty]}
+  web.content_discovery:     {status: available, tools: [web_dir_scan, ffuf_fuzz, adapter_run], adapters: [ffuf], binaries: [ffuf, feroxbuster, gobuster, dirsearch], modes: [ctf, bugbounty]}
+  web.param_discovery:       {status: v2, tools: [ffuf_fuzz], binaries: [ffuf], modes: [ctf, bugbounty]}
+  web.vhost_discovery:       {status: available, tools: [vhost_enum], modes: [ctf, bugbounty]}
+  web.fingerprint:           {status: available, tools: [http_probe, nikto_scan], binaries: [nikto, whatweb], modes: [ctf, bugbounty]}
+  web.screenshot:            {status: available, tools: [screenshot_capture], modes: [ctf, bugbounty]}
+  web.template_detection:    {status: v2, tools: [adapter_run], adapters: [nuclei], binaries: [nuclei], modes: [ctf, bugbounty], gate: gate.active_scan}
+  oob.interaction:           {status: v2, tools: [adapter_run], adapters: [interactsh], binaries: [interactsh-client], modes: [ctf, bugbounty], gate: gate.oob_interaction}
+  token.jwt_inspect:         {status: available, tools: [jwt_analyze], modes: [ctf, bugbounty]}
+  proxy.import:              {status: v2, tools: [burp_bridge], modes: [ctf, bugbounty]}
+  proxy.active_scan:         {status: v2, tools: [burp_bridge], modes: [ctf, bugbounty], gate: gate.active_scan}
+  platform.scope_import:     {status: v2, tools: [platform], modes: [bugbounty]}
+  report.platform_draft:     {status: v2, tools: [platform], modes: [bugbounty]}
+  svc.smb.enum:              {status: available, tools: [smb_enum], modes: [ctf]}
+  svc.ldap.enum:             {status: available, tools: [ldap_enum], modes: [ctf]}
+  svc.ftp.enum:              {status: available, tools: [ftp_enum], modes: [ctf]}
+  svc.ssh.enum:              {status: available, tools: [ssh_enum], modes: [ctf]}
+  svc.smtp.enum:             {status: available, tools: [smtp_enum], modes: [ctf]}
+  svc.snmp.enum:             {status: available, tools: [snmp_enum], modes: [ctf]}
+  svc.rdp.enum:              {status: available, tools: [rdp_enum], modes: [ctf]}
+  svc.inventory:             {status: available, tools: [service_inventory], modes: [ctf, bugbounty]}
+  vuln.cve_candidates:       {status: available, tools: [cve_enrich], modes: [ctf, bugbounty]}
+  host.linux.authenticated_enum: {status: available, tools: [ssh_authenticated_enum], modes: [ctf]}
+  ad.adcs_enum:              {status: available, tools: [ldap_enum], modes: [ctf], notes: "authorized LDAP search of the PKI configuration container; read-only"}
+  evidence.manage:           {status: available, tools: [evidence_capture, evidence_verify, evidence_manifest, artifact_read, artifact_search], modes: [ctf, bugbounty]}
+  finding.manage:            {status: available, tools: [finding_add, finding_update, finding_verify, finding_show, finding_list, finding_capsule], modes: [ctf, bugbounty]}
+  ad.graph_analysis:         {status: planned, tools: [], modes: [ctf], notes: "offline analysis of operator-supplied BloodHound JSON (V3)"}
+  secrets.scan:              {status: planned, tools: [], modes: [ctf, bugbounty], notes: "local repositories only (V3)"}
+  recon.passive_intel:       {status: planned, tools: [], modes: [bugbounty], notes: "API-key based, opt-in network"}
+  ad.graph_collection:       {status: unsupported, gate: gate.credentialed_collection}
+  injection.automation:      {status: unsupported, gate: gate.exploitation}
+  xss.automation:            {status: unsupported, gate: gate.exploitation}
+  cred.crack:                {status: unsupported, gate: gate.credential_attack}
+  cred.brute:                {status: unsupported, gate: gate.credential_attack}
+  cred.spray:                {status: unsupported, gate: gate.credential_attack}
+  cred.roast:                {status: unsupported, gate: gate.credential_attack}
+  relay.ntlm:                {status: unsupported, gate: gate.relay_coercion}
+  coerce.auth:               {status: unsupported, gate: gate.relay_coercion}
+  lateral.move:              {status: unsupported, gate: gate.lateral_movement}
+  postex.any:                {status: unsupported, gate: gate.post_exploitation}
+  persistence.any:           {status: unsupported, gate: gate.post_exploitation}
+  dos.any:                   {status: unsupported, gate: gate.destructive}

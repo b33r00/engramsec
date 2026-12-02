@@ -1,0 +1,535 @@
+{
+ "bb_fresh": {
+  "list": [
+   [
+    "bugbounty.api.api-security-review",
+    "not_started",
+    "medium"
+   ],
+   [
+    "bugbounty.authentication.authentication-testing",
+    "not_started",
+    "medium"
+   ],
+   [
+    "bugbounty.authorization.authorization-testing",
+    "not_started",
+    "medium"
+   ],
+   [
+    "bugbounty.business-logic.business-logic-review",
+    "not_started",
+    "high"
+   ],
+   [
+    "bugbounty.input-validation.input-handling-review",
+    "not_started",
+    "medium"
+   ],
+   [
+    "bugbounty.reconnaissance.asset-discovery",
+    "not_started",
+    "low"
+   ],
+   [
+    "bugbounty.reconnaissance.scope-review",
+    "not_started",
+    "low"
+   ],
+   [
+    "bugbounty.reporting.finding-documentation",
+    "not_started",
+    "low"
+   ],
+   [
+    "bugbounty.web.configuration-review",
+    "not_started",
+    "low"
+   ],
+   [
+    "bugbounty.web.web-surface-mapping",
+    "not_started",
+    "medium"
+   ]
+  ],
+  "next": {
+   "blocked": [],
+   "excluded_out_of_scope": [],
+   "missing_prerequisites": [],
+   "not_applicable_own": [],
+   "recommendations": [
+    [
+     "bugbounty.reconnaissance.scope-review",
+     99
+    ],
+    [
+     "bugbounty.reconnaissance.asset-discovery",
+     90
+    ]
+   ],
+   "unavailable_own": []
+  }
+ },
+ "bb_noscope": {
+  "next": {
+   "blocked": [],
+   "excluded_out_of_scope": [],
+   "missing_prerequisites": [],
+   "not_applicable_own": [],
+   "recommendations": [
+    [
+     "bugbounty.reconnaissance.scope-review",
+     99
+    ]
+   ],
+   "unavailable_own": []
+  }
+ },
+ "bb_scanned": {
+  "context": {
+   "bugbounty-recon": [
+    "bugbounty.reconnaissance.asset-discovery",
+    "bugbounty.reconnaissance.scope-review"
+   ],
+   "web-enumeration": [
+    "bugbounty.web.web-surface-mapping"
+   ]
+  },
+  "list": [
+   [
+    "bugbounty.api.api-security-review",
+    "not_started",
+    "medium"
+   ],
+   [
+    "bugbounty.authentication.authentication-testing",
+    "not_started",
+    "medium"
+   ],
+   [
+    "bugbounty.authorization.authorization-testing",
+    "not_started",
+    "medium"
+   ],
+   [
+    "bugbounty.business-logic.business-logic-review",
+    "not_started",
+    "high"
+   ],
+   [
+    "bugbounty.input-validation.input-handling-review",
+    "not_started",
+    "medium"
+   ],
+   [
+    "bugbounty.reconnaissance.asset-discovery",
+    "not_started",
+    "low"
+   ],
+   [
+    "bugbounty.reconnaissance.scope-review",
+    "not_started",
+    "low"
+   ],
+   [
+    "bugbounty.reporting.finding-documentation",
+    "not_started",
+    "low"
+   ],
+   [
+    "bugbounty.web.configuration-review",
+    "not_started",
+    "low"
+   ],
+   [
+    "bugbounty.web.web-surface-mapping",
+    "not_started",
+    "medium"
+   ]
+  ],
+  "next": {
+   "blocked": [],
+   "excluded_out_of_scope": [],
+   "missing_prerequisites": [
+    "bugbounty.web.configuration-review"
+   ],
+   "not_applicable_own": [],
+   "recommendations": [
+    [
+     "bugbounty.reconnaissance.scope-review",
+     99
+    ],
+    [
+     "bugbounty.reconnaissance.asset-discovery",
+     90
+    ],
+    [
+     "bugbounty.web.web-surface-mapping",
+     85
+    ]
+   ],
+   "unavailable_own": []
+  }
+ },
+ "bodies": {
+  "bugbounty.api.api-security-review": "## Objectives\n- Know the API inventory (versions, docs, GraphQL) and where object/function-level authorization must be tested.\n\n## Enumeration steps\n1. `endpoint_inventory` for /api, versions, swagger/openapi, GraphQL (API9 inventory).\n2. Classify endpoints with object IDs (API1/API3) and admin functions (API5) \u2192 authorization testing.\n3. Inspect tokens with `jwt_analyze` (API2); never forge tokens.\n4. Note verbose errors/CORS/misconfiguration in stored responses (API8). Rate-limit/resource tests (API4) only if the program allows.\n\n## Expected observations\nUndocumented/old API versions, ID-bearing endpoints, token weaknesses, verbose errors.\n\n## Evidence requirements\nRequest/response evidence ids; comparisons via `http_diff`.\n\n## False positives\nPublic-by-design endpoints; IDs that are not authorization-relevant.\n\n## Reuse existing artifacts\nCheck `endpoint_inventory` / `artifact_search` / `trace_list` first; read earlier runs with `artifact_read` and only re-run when new information or a changed requirement justifies it.\n\n## Follow-up\n`bugbounty.authorization.authorization-testing` for ID-bearing endpoints.\n",
+  "bugbounty.authentication.authentication-testing": "## Objectives\n- Find authentication design weaknesses using your own authorized account and observation, not guessing.\n\n## Enumeration steps\n1. Credentials over TLS only (ATHN-01); compare HTTP vs HTTPS behaviour from stored evidence.\n2. Reset/change flows (ATHN-09) and alternative channels (ATHN-10) with your own account.\n3. Cookie/token attributes and expiry (SESS-02/07); `jwt_analyze` for JWTs.\n4. Lockout/brute-force checks (ATHN-03) only with explicit program permission \u2014 never automated guessing.\n\n## Expected observations\nWeak reset tokens, missing cookie flags, long-lived tokens, auth bypass via alternate endpoints.\n\n## Evidence requirements\nOwn-account request/response pairs (`http_repeat`, credentials redacted) and `http_diff` comparisons.\n\n## False positives\nIntentional SSO redirects; generic error messages mistaken for user enumeration.\n\n## Reuse existing artifacts\nCheck `endpoint_inventory` / `artifact_search` / `trace_list` first; read earlier runs with `artifact_read` and only re-run when new information or a changed requirement justifies it.\n\n## Follow-up\n`bugbounty.authorization.authorization-testing`.\n",
+  "bugbounty.authorization.authorization-testing": "## Objectives\n- Show (or rule out) that one account can read/act on another account's objects or on higher-privileged functions.\n\n## Enumeration steps\n1. Pick ID-bearing/admin endpoints from `endpoint_inventory` (path/query IDs).\n2. For each: request as account A (own object) and as account B using A's object ID, via `http_repeat` with each account's session (`include_credentials`).\n3. `http_diff` the responses; identical object data \u2192 candidate IDOR/BOLA (ATHZ-04, API1).\n4. State-changing methods only with `approve_state_change` and program permission; use your own objects only.\n\n## Expected observations\nCross-account data access, privilege escalation via hidden admin routes (ATHZ-03, API5).\n\n## Evidence requirements\nBoth requests (credentials redacted) and the http_diff evidence id per finding.\n\n## False positives\nPublic objects, cached responses, identical empty error pages.\n\n## Reuse existing artifacts\nCheck `endpoint_inventory` / `artifact_search` / `trace_list` first; read earlier runs with `artifact_read` and only re-run when new information or a changed requirement justifies it.\n\n## Follow-up\n`bugbounty.reporting.finding-documentation`.\n",
+  "bugbounty.business-logic.business-logic-review": "## Objectives\n- Understand workflows well enough to state concrete abuse hypotheses, then test the cheapest one safely.\n\n## Enumeration steps\n1. Map workflows from POST/form endpoints and record hypotheses with `session_note`.\n2. Prefer read-only evidence (sequence, parameters, client-side limits) first.\n3. Any state-changing replay: `http_repeat approve_state_change=true`, own account, smallest possible effect.\n4. No automated flooding/race testing unless the program explicitly permits it.\n\n## Expected observations\nSkippable steps (BUSL-06), client-only limits (BUSL-01/05), unexpected file types accepted (BUSL-08).\n\n## Evidence requirements\nWorkflow notes plus request/response evidence for every claim.\n\n## False positives\nServer-side checks that only trigger later in the flow.\n\n## Reuse existing artifacts\nCheck `endpoint_inventory` / `artifact_search` / `trace_list` first; read earlier runs with `artifact_read` and only re-run when new information or a changed requirement justifies it.\n\n## Follow-up\n`bugbounty.reporting.finding-documentation`.\n",
+  "bugbounty.input-validation.input-handling-review": "## Objectives\n- Prioritise parameters by where input lands (HTML, attribute, JS, headers, redirects, server-side fetches).\n\n## Enumeration steps\n1. `endpoint_inventory params`; focus on redirects/URLs, file names, IDs, search fields.\n2. Submit a unique benign alphanumeric marker via `http_repeat` (GET) and `artifact_search` for its reflection context.\n3. Note parameter pollution (INPV-04) and URL-taking parameters (INPV-19 SSRF candidates) as hypotheses.\n4. This toolkit sends no attack payloads; injection testing is a manual, program-permitted step.\n\n## Expected observations\nReflection contexts, URL-fetching parameters, duplicated-parameter behaviour.\n\n## Evidence requirements\nMarker request/response evidence ids; hypotheses recorded as candidates.\n\n## False positives\nReflection that is encoded correctly; client-side only reflection.\n\n## Reuse existing artifacts\nCheck `endpoint_inventory` / `artifact_search` / `trace_list` first; read earlier runs with `artifact_read` and only re-run when new information or a changed requirement justifies it.\n\n## Follow-up\nConfirmed behaviour \u2192 `bugbounty.reporting.finding-documentation`.\n",
+  "bugbounty.reconnaissance.asset-discovery": "## Objectives\n- Inventory in-scope hosts and their web services without contacting out-of-scope assets.\n\n## Enumeration steps\n1. `subdomain_enum` per scoped domain (passive); note wildcard DNS.\n2. `dns_lookup` on interesting names \u2014 CNAMEs pointing outside scope are flagged, never followed (WSTG-CONF-10 context).\n3. `http_probe` only in-scope hosts; record titles/technologies.\n\n## Expected observations\nIn-scope hostnames, resolving IPs, live web services, dangling CNAMEs.\n\n## Evidence requirements\nsubdomain_enum / dns evidence ids with scope_status per host.\n\n## False positives\nWildcard DNS, parked domains, CDN-shared IPs.\n\n## Reuse existing artifacts\nCheck `endpoint_inventory` / `artifact_search` / `trace_list` first; read earlier runs with `artifact_read` and only re-run when new information or a changed requirement justifies it.\n\n## Follow-up\n`bugbounty.web.web-surface-mapping` for each live in-scope web service.\n",
+  "bugbounty.reconnaissance.scope-review": "## Objectives\n- Scope (domains, wildcards, IPs/CIDRs), exclusions, rate limits and forbidden test types are known and configured.\n\n## Enumeration steps\n1. Read the program policy; list in-scope assets, exclusions and prohibited techniques.\n2. `session_start` with `scope=[...]` (bug-bounty mode refuses to start without scope).\n3. Set the program's rate limit (`CTF_RECON_RATE_LIMIT` / config) before active work.\n4. `config_status` to confirm; then `methodology_mark ... completed`.\n\n## Expected observations\nA non-empty scope in config; exclusions noted in the session.\n\n## Evidence requirements\nSession start record and a `session_note` summarising program rules.\n\n## False positives\nNot applicable.\n\n## Reuse existing artifacts\nCheck `endpoint_inventory` / `artifact_search` / `trace_list` first; read earlier runs with `artifact_read` and only re-run when new information or a changed requirement justifies it.\n\n## Follow-up\n`bugbounty.reconnaissance.asset-discovery`.\n",
+  "bugbounty.reporting.finding-documentation": "## Objectives\n- Each report: in-scope target, minimal reproduction, evidence, impact, CWE and severity rationale.\n\n## Enumeration steps\n1. `finding_list` candidates; confirm the target is still in scope.\n2. Reproduce with safe methods (`http_repeat`, `finding_verify`); never escalate to exploitation.\n3. Mark verified/false_positive with a note (`finding_update`); version-only CVE matches stay unverified.\n4. `finding_capsule` for a sanitized, shareable reproduction.\n\n## Expected observations\nVerified findings with capsules; dismissed false positives with reasons.\n\n## Evidence requirements\nOriginal + reproduction evidence ids; capsule id.\n\n## False positives\nScanner-only alerts, version matches without behaviour, out-of-scope impact.\n\n## Reuse existing artifacts\nCheck `endpoint_inventory` / `artifact_search` / `trace_list` first; read earlier runs with `artifact_read` and only re-run when new information or a changed requirement justifies it.\n\n## Follow-up\nSubmit through the program's channel (outside this toolkit).\n",
+  "bugbounty.web.configuration-review": "## Objectives\n- Identify configuration weaknesses: missing HSTS/security headers, risky methods, exposed backups/admin panels, cloud storage exposure.\n\n## Enumeration steps\n1. Search stored responses for security headers (`artifact_search`) instead of new requests.\n2. OPTIONS via `http_repeat` (safe method) for CONF-06.\n3. Review `web_dir_scan` sensitive hits (CONF-03/04/05); confirm with one GET each.\n4. Note CNAMEs to unclaimed services (CONF-10) from asset discovery.\n\n## Expected observations\nMissing/weak headers, exposed files, verbose errors.\n\n## Evidence requirements\nResponse evidence ids per observation; header issues quote the stored response.\n\n## False positives\nHeaders set by a CDN on other paths; intentionally public files.\n\n## Reuse existing artifacts\nCheck `endpoint_inventory` / `artifact_search` / `trace_list` first; read earlier runs with `artifact_read` and only re-run when new information or a changed requirement justifies it.\n\n## Follow-up\nDocument material issues with `bugbounty.reporting.finding-documentation`.\n",
+  "bugbounty.web.web-surface-mapping": "## Objectives\n- Endpoint and parameter inventory for every in-scope web application.\n\n## Enumeration steps\n1. `http_probe` (INFO-02/08), then `sitemap_build` (INFO-03/06/07) \u2014 JS endpoints included.\n2. `web_dir_scan` respecting the program rate limit.\n3. Review `endpoint_inventory params` and classify endpoints (auth, API, admin, state-changing).\n\n## Expected observations\nTechnologies, endpoints with parameters, auth/API surfaces, leaked comments/metadata (INFO-05).\n\n## Evidence requirements\nEvidence ids of probe/sitemap/dir-scan; inventory entries reference them.\n\n## False positives\nSoft-404s, CDN/WAF pages, third-party hosted assets outside scope.\n\n## Reuse existing artifacts\nCheck `endpoint_inventory` / `artifact_search` / `trace_list` first; read earlier runs with `artifact_read` and only re-run when new information or a changed requirement justifies it.\n\n## Follow-up\n`methodology_next` chooses checklists from the endpoint classes actually found.\n",
+  "ctf.active-directory.ad-read-only-enumeration": "## Objectives\n- Identify the domain, domain controllers, functional levels and the directory's anonymous/authenticated read exposure.\n\n## Enumeration steps\n1. `ldap_enum` \u2192 RootDSE (default naming context, DNS host name, functional levels, StartTLS).\n2. `smb_enum` \u2192 signing requirement, null-session RPC, domain SID/name.\n3. With authorization and credentials: `ldap_enum authorized_search=true` (bounded, sensitive attributes redacted).\n4. `dns_lookup` for `_ldap._tcp.dc._msdcs.<domain>` style records if DNS is available.\n\n## Expected observations\nDomain/forest names, DC hostnames, anonymous bind/read, SMB signing not required.\n\n## Evidence requirements\nldap_enum/smb_enum evidence ids; anonymous directory reads recorded as candidates.\n\n## False positives\nGeneric LDAP servers (non-AD) without domain attributes; RootDSE exposure alone is normal.\n\n## Reuse existing artifacts\nBefore running anything: `artifact_search` / `service_inventory show` / `trace_list tool=<tool>` for this target. If a previous run exists, read it with `artifact_read` (paged) and re-run only when new information justifies it.\n\n## Follow-up\nHost-level checklists after legitimate access: `ctf.windows.windows-host-enumeration`.\n",
+  "ctf.initial-recon.findings-tracking": "## Objectives\n- Every candidate observation is either verified with evidence, marked false positive, or deprioritised as a dead end.\n\n## Enumeration steps\n1. `finding_list verification_status=candidate` and pick high lead_priority first.\n2. `finding_show` \u2192 read the referenced evidence with `artifact_read` (do not re-scan).\n3. Where a benign marker exists, `finding_verify` re-runs the recorded enumeration command (never an exploit).\n4. `finding_update` with a note explaining the classification.\n\n## Expected observations\nClear verification status and reasoning per finding.\n\n## Evidence requirements\nVerification re-run evidence id or the artifact proving/disproving the observation.\n\n## False positives\nScanner banners, version-only matches (CVE candidates), soft-404 directory hits.\n\n## Reuse existing artifacts\nBefore running anything: `artifact_search` / `service_inventory show` / `trace_list tool=<tool>` for this target. If a previous run exists, read it with `artifact_read` (paged) and re-run only when new information justifies it.\n\n## Follow-up\nReturn to `methodology_next` after reclassification.\n",
+  "ctf.initial-recon.port-scan": "## Objectives\n- Know every open TCP service (and the likely-relevant UDP ones) on the supplied host, with product/version.\n\n## Enumeration steps\n1. `scan_quick` for a fast first picture; review `recommendations` in the result.\n2. `scan_tcp profile=all` to catch high ports; `scan_udp` (top 100) when SNMP/DNS/TFTP are plausible.\n3. `service_inventory recommend` \u2014 choose the next service skill from what is actually open.\n\n## Expected observations\nOpen ports with service names, products, versions and CPEs in the service inventory.\n\n## Evidence requirements\nScan evidence ids (nmap XML + output) and the scan run id; services must reference their originating run.\n\n## False positives\n`tcpwrapped`/filtered ports, generic `unknown` services, version guesses from `-sV` on non-standard ports.\n\n## Reuse existing artifacts\nBefore running anything: `artifact_search` / `service_inventory show` / `trace_list tool=<tool>` for this target. If a previous run exists, read it with `artifact_read` (paged) and re-run only when new information justifies it.\n\n## Follow-up\nUse `methodology_next` \u2014 it maps each open service to its enumeration skill.\n",
+  "ctf.linux.linux-host-enumeration": "## Objectives\n- Understand who you are, what runs on the host and how it is configured \u2014 before considering anything else. Enumeration only: no exploitation, persistence or credential attacks.\n\n## Enumeration steps\n1. Confirm the host key: run `ssh_enum`, confirm the SHA256 fingerprint with the operator.\n2. `ssh_authenticated_enum(profile='basic')`: whoami, id, groups, hostname, uname, os-release, cwd, shell, passwd entry, uptime, `sudo -n -l` (never sends a password). Add `home`/`system` profiles only when useful.\n3. Stay in your own account: never read other users' files, `/etc/shadow`, private keys or credential stores.\n4. Record facts with `session_note`; concrete issues with `finding_add` (candidate) citing the run's evidence id.\n\n## Expected observations\nUser/groups, OS/kernel version, login shell, sudo policy (non-interactive), own home layout.\n\n## Evidence requirements\nThe adapter's redacted transcript (immutable evidence) and the run id; each issue references it.\n\n## False positives\nContainer/sandbox environments hiding the real host; stale configuration files no longer used.\n\n## Reuse existing artifacts\nBefore running anything: `artifact_search` / `service_inventory show` / `trace_list tool=<tool>` for this target. If a previous run exists, read it with `artifact_read` (paged) and re-run only when new information justifies it.\n\n## Follow-up\nPrivilege-relevant configuration \u2192 `ctf.privilege-enumeration.local-privilege-enumeration`.\n",
+  "ctf.network.dns-enumeration": "## Objectives\n- Learn the domain and hostnames served by the target's DNS.\n\n## Enumeration steps\n1. Derive a candidate domain from certificates, SMB/LDAP domain info or web redirects.\n2. `dns_lookup` against that domain (SOA/NS/MX/TXT).\n3. `dns_zone_transfer domain=<domain> nameserver=<target>` \u2014 explicit AXFR test.\n\n## Expected observations\nDomain name, record set, AXFR allowed or refused.\n\n## Evidence requirements\ndns_lookup / dns_zone_transfer evidence ids; AXFR success is recorded as a high-severity candidate.\n\n## False positives\nRecursive resolvers answering for public domains; wildcard records.\n\n## Reuse existing artifacts\nBefore running anything: `artifact_search` / `service_inventory show` / `trace_list tool=<tool>` for this target. If a previous run exists, read it with `artifact_read` (paged) and re-run only when new information justifies it.\n\n## Follow-up\nHostnames feed `ctf.web.vhost-discovery`; AD-looking zones feed `ctf.active-directory.ad-read-only-enumeration`.\n",
+  "ctf.network.ftp-enumeration": "## Objectives\nBanner/version, FEAT, TLS availability and anonymous access on an FTP service; directory listing only when explicitly authorized.\n\n## Enumeration steps\n1. `ftp_enum` with defaults (banner, SYST/FEAT, AUTH TLS, anonymous status).\n2. Only if listing is authorized: `ftp_enum list_files=true` (never upload, delete or retrieve).\n3. `cve_enrich` for the banner version (unverified candidates).\n\n## Expected observations\nAnonymous login, missing TLS, version disclosure, interesting files in an authorized listing.\n\n## Evidence requirements\nEnumeration evidence ids from `ftp_enum` (raw command output / protocol transcript) linked to the service record; observations stay candidates until reviewed.\n\n## False positives\nServers that accept USER/PASS then deny every command; banners that lie about the product.\n\n## Reuse existing artifacts\nBefore running anything: `artifact_search` / `service_inventory show` / `trace_list tool=<tool>` for this target. If a previous run exists, read it with `artifact_read` (paged) and re-run only when new information justifies it.\n\n## Follow-up\nRe-run `methodology_next`; findings feed `ctf.initial-recon.findings-tracking`.\n",
+  "ctf.network.rdp-enumeration": "## Objectives\nRDP security protocols, NLA requirement and certificate metadata.\n\n## Enumeration steps\n1. `rdp_enum` (optionally `use_nmap=true` for approved rdp scripts).\n2. Record NLA requirement and certificate subject/validity (hostname/domain hints).\n\n## Expected observations\nNLA not required, legacy RDP security, self-signed or expired certificate, hostname in certificate.\n\n## Evidence requirements\nEnumeration evidence ids from `rdp_enum` (raw command output / protocol transcript) linked to the service record; observations stay candidates until reviewed.\n\n## False positives\nLoad balancers terminating RDP; gateways answering on behalf of hosts.\n\n## Reuse existing artifacts\nBefore running anything: `artifact_search` / `service_inventory show` / `trace_list tool=<tool>` for this target. If a previous run exists, read it with `artifact_read` (paged) and re-run only when new information justifies it.\n\n## Follow-up\nRe-run `methodology_next`; findings feed `ctf.initial-recon.findings-tracking`.\n",
+  "ctf.network.smb-enumeration": "## Objectives\nIdentify SMB dialects, signing, domain/workgroup, shares and anonymous read access without ever writing to the target.\n\n## Enumeration steps\n1. `smb_enum` (anonymous): dialects, signing, null-session RPC, share list, per-share READ check (root listing only).\n2. If credentials were legitimately obtained or supplied, repeat with `username`/`password` (authfile, redacted).\n3. Review readable shares via the stored listing evidence; do not download or write.\n\n## Expected observations\nSMBv1 enabled, signing not required, null session allowed, readable shares, OS/domain disclosure.\n\n## Evidence requirements\nEnumeration evidence ids from `smb_enum` (raw command output / protocol transcript) linked to the service record; observations stay candidates until reviewed.\n\n## False positives\nGuest mapping that lists but cannot read; `account_used: guest` despite credentials; nmap script errors on non-standard ports.\n\n## Reuse existing artifacts\nBefore running anything: `artifact_search` / `service_inventory show` / `trace_list tool=<tool>` for this target. If a previous run exists, read it with `artifact_read` (paged) and re-run only when new information justifies it.\n\n## Follow-up\nRe-run `methodology_next`; findings feed `ctf.initial-recon.findings-tracking`.\n",
+  "ctf.network.smtp-enumeration": "## Objectives\nSMTP banner, EHLO capabilities, STARTTLS and AUTH mechanisms; no relay tests, no user enumeration.\n\n## Enumeration steps\n1. `smtp_enum` (port 25/587; implicit TLS on 465).\n2. Record capability differences before/after STARTTLS.\n3. Do not send MAIL/RCPT/VRFY/EXPN \u2014 out of policy.\n\n## Expected observations\nVersion banner, AUTH before TLS, missing STARTTLS, advertised VRFY.\n\n## Evidence requirements\nEnumeration evidence ids from `smtp_enum` (raw command output / protocol transcript) linked to the service record; observations stay candidates until reviewed.\n\n## False positives\nAdvertised VRFY that always returns 252; banners rewritten by proxies.\n\n## Reuse existing artifacts\nBefore running anything: `artifact_search` / `service_inventory show` / `trace_list tool=<tool>` for this target. If a previous run exists, read it with `artifact_read` (paged) and re-run only when new information justifies it.\n\n## Follow-up\nRe-run `methodology_next`; findings feed `ctf.initial-recon.findings-tracking`.\n",
+  "ctf.network.snmp-enumeration": "## Objectives\nSNMP version discovery and, with an explicitly authorized community or v3 user, read-only system and interface information.\n\n## Enumeration steps\n1. `snmp_enum` without credentials \u2192 SNMPv3 engine discovery only.\n2. With an authorized community/v3 user: system info, interfaces, `walk=standard`.\n3. Community strings are never guessed or brute-forced.\n\n## Expected observations\nsysDescr/sysName/contacts, interface/IP inventory, accepted versions.\n\n## Evidence requirements\nEnumeration evidence ids from `snmp_enum` (raw command output / protocol transcript) linked to the service record; observations stay candidates until reviewed.\n\n## False positives\nUDP open|filtered without a real agent; agents answering only to specific source addresses.\n\n## Reuse existing artifacts\nBefore running anything: `artifact_search` / `service_inventory show` / `trace_list tool=<tool>` for this target. If a previous run exists, read it with `artifact_read` (paged) and re-run only when new information justifies it.\n\n## Follow-up\nRe-run `methodology_next`; findings feed `ctf.initial-recon.findings-tracking`.\n",
+  "ctf.network.ssh-enumeration": "## Objectives\nSSH banner, algorithms, host keys and advertised authentication methods, without sending credentials.\n\n## Enumeration steps\n1. `ssh_enum`: banner, KEX/cipher/MAC lists, host key fingerprints, auth methods (via 'none').\n2. Note password authentication and weak algorithms as configuration observations.\n3. Credentials are never guessed or sprayed; only use credentials obtained within scope.\n\n## Expected observations\nVersion/OS hints in the banner, weak algorithms, password auth advertised.\n\n## Evidence requirements\nEnumeration evidence ids from `ssh_enum` (raw command output / protocol transcript) linked to the service record; observations stay candidates until reviewed.\n\n## False positives\nDistribution backports make version-based CVE matches unreliable.\n\n## Reuse existing artifacts\nBefore running anything: `artifact_search` / `service_inventory show` / `trace_list tool=<tool>` for this target. If a previous run exists, read it with `artifact_read` (paged) and re-run only when new information justifies it.\n\n## Follow-up\nRe-run `methodology_next`; findings feed `ctf.initial-recon.findings-tracking`.\n",
+  "ctf.privilege-enumeration.local-privilege-enumeration": "## Objectives\n- Produce an evidence-backed list of privilege-relevant misconfigurations for review.\n\n## Enumeration steps\n1. Linux: `sudo -l` (may require the user's password), `find / -perm -4000 -type f 2>/dev/null`, `getcap -r / 2>/dev/null`, writable files referenced by root cron jobs or services.\n2. Windows: `whoami /priv`, service binary paths and their ACLs (`sc qc`, `icacls`), `schtasks /query /fo LIST /v`, unattended-install/config files.\n3. Record each candidate with `finding_add` (lead_priority high, verification candidate) and the command output.\n\n## Expected observations\nUnusual sudo rules, non-standard SUID/capability binaries, writable service paths, privileged tokens.\n\n## Evidence requirements\nThe exact command output per observation (shell transcript reference).\n\n## False positives\nDefault distribution SUID binaries; privileges that require interactive admin approval.\n\n## Reuse existing artifacts\nBefore running anything: `artifact_search` / `service_inventory show` / `trace_list tool=<tool>` for this target. If a previous run exists, read it with `artifact_read` (paged) and re-run only when new information justifies it.\n\n## Follow-up\nTrack and verify via `ctf.initial-recon.findings-tracking`.\n",
+  "ctf.web.vhost-discovery": "## Objectives\n- Enumerate applications hosted on the same web server under other names (WSTG-INFO-04).\n\n## Enumeration steps\n1. Take the domain from redirects, TLS certificates, SMB/LDAP domain info or DNS.\n2. `vhost_enum url=<service> domain=<domain>`; review distinct responses, ignore catch-all clusters.\n3. Map each new vhost with `ctf.web.web-surface-mapping`.\n\n## Expected observations\nVhosts returning distinct content (dev/admin/staging portals).\n\n## Evidence requirements\nvhost_enum evidence with baselines and matching fingerprints.\n\n## False positives\nCatch-all virtual hosts; responses differing only by reflected Host header.\n\n## Reuse existing artifacts\nBefore running anything: `artifact_search` / `service_inventory show` / `trace_list tool=<tool>` for this target. If a previous run exists, read it with `artifact_read` (paged) and re-run only when new information justifies it.\n\n## Follow-up\nMap new vhosts with `ctf.web.web-surface-mapping`.\n",
+  "ctf.web.web-surface-mapping": "## Objectives\n- Know the technology stack, entry points, parameters and hidden content of every in-scope web service.\n\n## Enumeration steps\n1. `http_probe` \u2192 server, framework, title (WSTG-INFO-02/08).\n2. `sitemap_build` \u2192 robots, sitemaps, crawl, JS endpoints, parameter inventory (INFO-03/06/07).\n3. `web_dir_scan` for unlinked files, backups and admin panels (CONF-04/05); `screenshot_capture` for quick triage.\n4. `endpoint_inventory params` / `query` to pick interesting endpoints.\n\n## Expected observations\nFramework/version, endpoint inventory with params, sensitive paths, redirects to hostnames.\n\n## Evidence requirements\nProbe/sitemap/dir-scan evidence ids; candidate observations for sensitive paths.\n\n## False positives\nSoft-404 catch-alls, WAF block pages, framework default pages.\n\n## Reuse existing artifacts\nBefore running anything: `artifact_search` / `service_inventory show` / `trace_list tool=<tool>` for this target. If a previous run exists, read it with `artifact_read` (paged) and re-run only when new information justifies it.\n\n## Follow-up\nHostnames in redirects/certificates \u2192 `ctf.web.vhost-discovery`; findings \u2192 `ctf.initial-recon.findings-tracking`.\n",
+  "ctf.windows.windows-host-enumeration": "## Objectives\n- Understand who you are, what runs on the host and how it is configured \u2014 before considering anything else. Enumeration only: no exploitation, persistence or credential attacks.\n\n## Enumeration steps\n1. Identity and OS: `whoami /all`, `systeminfo`, `ipconfig /all`, `netstat -ano`, `tasklist /svc`, `net user`, `net localgroup administrators`.\n2. Note listening services only reachable locally, unusual processes, readable configuration and backup files.\n3. Record facts with `session_note` and concrete issues with `finding_add` (candidate).\n\n## Expected observations\nOS/kernel version, user/groups, local services, scheduled jobs, readable configuration.\n\n## Evidence requirements\nShell transcripts (redacted) and session notes; each issue references the command output it came from.\n\n## False positives\nContainer/sandbox environments hiding the real host; stale configuration files no longer used.\n\n## Reuse existing artifacts\nBefore running anything: `artifact_search` / `service_inventory show` / `trace_list tool=<tool>` for this target. If a previous run exists, read it with `artifact_read` (paged) and re-run only when new information justifies it.\n\n## Follow-up\nPrivilege-relevant configuration \u2192 `ctf.privilege-enumeration.local-privilege-enumeration`.\n"
+ },
+ "ctf_fresh": {
+  "list": [
+   [
+    "ctf.active-directory.ad-read-only-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.initial-recon.findings-tracking",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.initial-recon.port-scan",
+    "not_started",
+    "medium"
+   ],
+   [
+    "ctf.linux.linux-host-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.network.dns-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.network.ftp-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.network.rdp-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.network.smb-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.network.smtp-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.network.snmp-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.network.ssh-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.privilege-enumeration.local-privilege-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.web.vhost-discovery",
+    "not_started",
+    "medium"
+   ],
+   [
+    "ctf.web.web-surface-mapping",
+    "not_started",
+    "medium"
+   ],
+   [
+    "ctf.windows.windows-host-enumeration",
+    "not_started",
+    "low"
+   ]
+  ],
+  "next": {
+   "blocked": [],
+   "excluded_out_of_scope": [],
+   "missing_prerequisites": [],
+   "not_applicable_own": [],
+   "recommendations": [
+    [
+     "ctf.initial-recon.port-scan",
+     95
+    ]
+   ],
+   "unavailable_own": []
+  }
+ },
+ "ctf_progress": {
+  "list": [
+   [
+    "ctf.active-directory.ad-read-only-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.initial-recon.findings-tracking",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.initial-recon.port-scan",
+    "not_started",
+    "medium"
+   ],
+   [
+    "ctf.linux.linux-host-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.network.dns-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.network.ftp-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.network.rdp-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.network.smb-enumeration",
+    "completed",
+    "low"
+   ],
+   [
+    "ctf.network.smtp-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.network.snmp-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.network.ssh-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.privilege-enumeration.local-privilege-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.web.vhost-discovery",
+    "not_started",
+    "medium"
+   ],
+   [
+    "ctf.web.web-surface-mapping",
+    "not_started",
+    "medium"
+   ],
+   [
+    "ctf.windows.windows-host-enumeration",
+    "not_started",
+    "low"
+   ]
+  ],
+  "next": {
+   "blocked": [],
+   "excluded_out_of_scope": [],
+   "missing_prerequisites": [],
+   "not_applicable_own": [],
+   "recommendations": [
+    [
+     "ctf.initial-recon.port-scan",
+     95
+    ],
+    [
+     "ctf.web.web-surface-mapping",
+     85
+    ],
+    [
+     "ctf.active-directory.ad-read-only-enumeration",
+     75
+    ],
+    [
+     "ctf.web.vhost-discovery",
+     72
+    ],
+    [
+     "ctf.network.ssh-enumeration",
+     70
+    ],
+    [
+     "ctf.linux.linux-host-enumeration",
+     60
+    ],
+    [
+     "ctf.initial-recon.findings-tracking",
+     55
+    ]
+   ],
+   "unavailable_own": []
+  }
+ },
+ "ctf_scanned": {
+  "context": {
+   "active-directory": [
+    "ctf.active-directory.ad-read-only-enumeration"
+   ],
+   "network-enumeration": [
+    "ctf.initial-recon.port-scan",
+    "ctf.network.smb-enumeration",
+    "ctf.network.ssh-enumeration"
+   ]
+  },
+  "list": [
+   [
+    "ctf.active-directory.ad-read-only-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.initial-recon.findings-tracking",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.initial-recon.port-scan",
+    "not_started",
+    "medium"
+   ],
+   [
+    "ctf.linux.linux-host-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.network.dns-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.network.ftp-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.network.rdp-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.network.smb-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.network.smtp-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.network.snmp-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.network.ssh-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.privilege-enumeration.local-privilege-enumeration",
+    "not_started",
+    "low"
+   ],
+   [
+    "ctf.web.vhost-discovery",
+    "not_started",
+    "medium"
+   ],
+   [
+    "ctf.web.web-surface-mapping",
+    "not_started",
+    "medium"
+   ],
+   [
+    "ctf.windows.windows-host-enumeration",
+    "not_started",
+    "low"
+   ]
+  ],
+  "next": {
+   "blocked": [],
+   "excluded_out_of_scope": [],
+   "missing_prerequisites": [],
+   "not_applicable_own": [],
+   "recommendations": [
+    [
+     "ctf.initial-recon.port-scan",
+     95
+    ],
+    [
+     "ctf.web.web-surface-mapping",
+     85
+    ],
+    [
+     "ctf.network.smb-enumeration",
+     80
+    ],
+    [
+     "ctf.active-directory.ad-read-only-enumeration",
+     75
+    ],
+    [
+     "ctf.web.vhost-discovery",
+     72
+    ],
+    [
+     "ctf.network.ssh-enumeration",
+     70
+    ],
+    [
+     "ctf.linux.linux-host-enumeration",
+     60
+    ]
+   ],
+   "unavailable_own": []
+  }
+ }
+}

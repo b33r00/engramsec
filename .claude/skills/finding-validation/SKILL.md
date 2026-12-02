@@ -12,6 +12,7 @@ description: >-
 Candidate findings (`finding_list(verification_status='candidate')`) with evidence ids.
 
 ## Workflow
+0. V2: `methodology_route(action='workflow', skill_id='validation.finding.finding-gate')` gives the gate checklist state.
 1. For each candidate: `finding_show(id)` → `artifact_related(id)` to see the producing run, evidence and endpoints — no history replay needed.
 2. `methodology_next(tree='tree.vulnerability-verification')` for the verification approach.
 3. Check output quality first: `output_flags_list(requires_review=true)`; soft-404/wildcard flags often explain a hit. Record decisions with `output_flag_review(id, 'false_positive', note)`.

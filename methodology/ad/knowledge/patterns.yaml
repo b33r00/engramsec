@@ -1,0 +1,317 @@
+# EngramSec V2.1 — Active Directory knowledge patterns (original EngramSec text).
+#
+# Structured, searchable OBSERVATION -> INTERPRETATION knowledge for the AD skills. This is
+# not an exploitation catalogue: no pattern contains commands, payloads or abuse steps, and
+# no pattern grants authorization. Anything beyond read-only observation is named by its
+# policy gate (methodology/policy_gates.yaml); unsupported gates stay unavailable.
+#
+# Searched with methodology_route(action='patterns', query=..., skill_id=...) or
+# `ctf-recon methodology patterns`. Validated by methodology_v2.validate_patterns()
+# (tests/test_v21_ad_migration.py).
+#
+# Source policy (integration plan, knowledge/patterns row): every source records url, license,
+# retrieved (ISO date, or null when cited by link only and not fetched in this pass) and what it
+# supports. Upstream concepts come from the audited, pinned checkout; no upstream text is copied.
+schema_version: 1
+id: ad.knowledge.patterns
+version: 1.0.0
+last_reviewed: '2026-12-02'
+license:
+  spdx: LicenseRef-pentest-mcp-original
+  attribution: Original EngramSec wording. Cited standards and projects are referenced by link only.
+sources:
+  upstream-claude-ad:
+    title: claude-active-directory (ad-recon, ad-attack-classes, ad-cs-pki, finding-validation, engagement-reporting)
+    url: https://github.com/Evaluris-Solutions/claude-active-directory/tree/444b2a0cfd4b
+    commit: 444b2a0cfd4b
+    license: MIT
+    retrieved: '2026-12-01'
+    use: concepts only (signal checklists, verdict set, false-positive situations); no text copied
+  ms-adts:
+    title: '[MS-ADTS] Active Directory Technical Specification'
+    url: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-adts/
+    license: Microsoft Open Specifications (cited by link)
+    retrieved: '2026-12-02'
+    verified_pages:
+      - https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-adts/dd302fd1-0aa7-406b-ad91-2a6b35738557
+      - https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-adts/e9a2d23c-c31e-4a6f-88a0-6646fdb51a3c
+      - https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-adts/1522b774-6464-41a3-87a5-1e5633c3fbbb
+    use: userAccountControl bits (ADS_UF_DONT_REQUIRE_PREAUTH, ADS_UF_TRUSTED_FOR_DELEGATION, ADS_UF_TRUSTED_TO_AUTHENTICATE_FOR_DELEGATION), trustAttributes, control access rights (DS-Replication-Get-Changes[-All]); revision 70.0
+  ms-ada2:
+    title: '[MS-ADA2] Active Directory Schema Attributes M'
+    url: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-ada2/
+    license: Microsoft Open Specifications (cited by link)
+    retrieved: '2026-12-02'
+    verified_pages:
+      - https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-ada2/86261ca1-154c-41fb-8e5f-c6446e77daaa
+      - https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-ada2/cea4ac11-a4b2-4f2d-84cc-aebb4a4ad405
+    use: msDS-AllowedToDelegateTo and msDS-AllowedToActOnBehalfOfOtherIdentity (the RBCD attribute; the spec does not use the term RBCD); revision 34.0
+  ms-kile:
+    title: '[MS-KILE] Kerberos Protocol Extensions'
+    url: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-kile/
+    license: Microsoft Open Specifications (cited by link)
+    retrieved: '2026-12-02'
+    verified_pages:
+      - https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-kile/4ce3ddc0-aaaa-4a1b-b48b-62a07e906926
+    use: pre-authentication only (S4U is specified in MS-SFU, not MS-KILE); revision 50.0
+  ms-sfu:
+    title: '[MS-SFU] Kerberos Protocol Extensions: Service for User and Constrained Delegation Protocol'
+    url: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-sfu/
+    license: Microsoft Open Specifications (cited by link)
+    retrieved: '2026-12-02'
+    verified_pages:
+      - https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-sfu/02636893-7a1f-4357-af9a-b672e3e3de13
+      - https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-sfu/bde93b0e-f3c9-4ddf-9f44-e1453be7af5a
+    use: S4U2self and S4U2proxy (constrained delegation); revision 25.0
+  specterops-cpo:
+    title: Certified Pre-Owned (SpecterOps, 2021)
+    url: https://specterops.io/blog/2021/06/17/certified-pre-owned/
+    license: cited by link
+    retrieved: '2026-12-02'
+    authors: Will Schroeder, Lee Christensen (published 2021-06-17)
+    whitepaper: https://www.specterops.io/assets/resources/Certified_Pre-Owned.pdf
+    use: AD CS misconfiguration classes (ESC1 enrollee-supplied subject, ESC4 template ACL, ESC7 CA ACL, ESC8 NTLM relay to HTTP enrollment); verified in the blog post, whitepaper not re-read
+  mitre-attack:
+    title: MITRE ATT&CK Enterprise
+    url: https://attack.mitre.org/
+    license: cited by link (ATT&CK terms of use)
+    retrieved: '2026-12-02'
+    verified_pages:
+      - https://attack.mitre.org/techniques/T1558/004/
+      - https://attack.mitre.org/techniques/T1558/003/
+      - https://attack.mitre.org/techniques/T1003/006/
+      - https://attack.mitre.org/techniques/T1649/
+    use: optional technique mapping for demonstrated behaviour only (T1558.004 AS-REP Roasting, T1558.003 Kerberoasting, T1003.006 DCSync, T1649 Steal or Forge Authentication Certificates; ATT&CK v20.1)
+
+patterns:
+  - id: ad.kerberos.preauth-not-required
+    category: kerberos
+    technique: Accounts without Kerberos pre-authentication
+    preconditions: [authorized LDAP read of user objects (operator-supplied credentials or anonymous bind permitted by scope)]
+    indicators:
+      - userAccountControl on a user has ADS_UF_DONT_REQUIRE_PREAUTH (0x00400000) set (MS-ADTS userAccountControl bits)
+    expected_evidence: [ldap_enum evidence id with the account list and the attribute values]
+    interpretation: >-
+      The account accepts AS requests without proof of the password; it is a configuration
+      exposure. Any offline attack against returned material is a credential attack.
+    confidence_limits: >-
+      High confidence in the flag itself; impact is NOT demonstrated by the observation.
+      Disabled accounts and accounts with long random passwords reduce practical risk.
+    skills: [ctf.active-directory.ad-read-only-enumeration, ad.reference.attack-classes, ad.validation.ad-finding-validation]
+    gates: [gate.credential_attack]
+    attack_mapping: T1558.004 (map only if demonstrated, never from the flag alone)
+    sources: [ms-adts, ms-kile, upstream-claude-ad]
+  - id: ad.kerberos.user-spn
+    category: kerberos
+    technique: User accounts with service principal names
+    preconditions: [authorized LDAP read of user objects]
+    indicators:
+      - servicePrincipalName populated on an object of category person (not a computer or gMSA)
+    expected_evidence: ['ldap_enum evidence id listing account, SPN and pwdLastSet/adminCount if returned']
+    interpretation: >-
+      Service tickets for these SPNs are encrypted with the user's password-derived key, so a
+      weak password would be a risk. The finding is the exposure; cracking is out of scope.
+    confidence_limits: >-
+      Presence of an SPN does not prove a weak password. gMSA and computer accounts use long
+      random secrets and are not equivalent. Report as configuration exposure.
+    skills: [ctf.active-directory.ad-read-only-enumeration, ad.validation.ad-finding-validation]
+    gates: [gate.credential_attack]
+    attack_mapping: T1558.003 (only if demonstrated under an authorization EngramSec does not hold)
+    sources: [upstream-claude-ad, mitre-attack]
+  - id: ad.ldap.anonymous-or-null-read
+    category: ldap
+    technique: Anonymous / unauthenticated directory read
+    preconditions: [scope includes the domain controller's LDAP service]
+    indicators:
+      - rootDSE readable without credentials (normal)
+      - naming-context objects readable without credentials (not normal)
+    expected_evidence: [ldap_enum evidence id showing the bind type and which bases returned data]
+    interpretation: >-
+      rootDSE disclosure alone is expected behaviour. Readable user/group objects without a
+      bind indicate an anonymous-access configuration worth reporting.
+    confidence_limits: Distinguish rootDSE-only responses from real object disclosure before reporting.
+    skills: [ctf.active-directory.ad-read-only-enumeration, ad.validation.ad-finding-validation]
+    gates: []
+    sources: [ms-adts, upstream-claude-ad]
+  - id: ad.ldap.channel-security
+    category: ldap
+    technique: LDAP signing / channel binding posture
+    preconditions: [authorized LDAP connection attempt]
+    indicators:
+      - simple bind over cleartext LDAP accepted
+      - '"stronger authentication required" error (signing enforced)'
+    expected_evidence: [ldap_enum evidence id with the bind result and transport]
+    interpretation: >-
+      Accepted unsigned binds describe a posture that relay techniques depend on; the posture is
+      the reportable fact. Relay itself is unsupported.
+    confidence_limits: One successful unsigned bind shows the setting on that DC only; sample each in-scope DC.
+    skills: [ctf.active-directory.ad-read-only-enumeration, ad.reference.attack-classes]
+    gates: [gate.relay_coercion]
+    sources: [ms-adts, upstream-claude-ad]
+  - id: ad.smb.signing-not-required
+    category: smb
+    technique: SMB signing not required
+    preconditions: [scope includes the host's SMB service]
+    indicators: [smb_enum / nmap smb2-security-mode reports signing enabled but not required]
+    expected_evidence: [smb_enum or nmap evidence id per host]
+    interpretation: >-
+      Hosts that do not require signing can be relay destinations. Report the host list and the
+      setting; do not imply a relay was performed.
+    confidence_limits: Domain controllers require signing by default; confirm the host role before rating.
+    skills: [ctf.active-directory.ad-read-only-enumeration, ad.reference.attack-classes]
+    gates: [gate.relay_coercion]
+    sources: [upstream-claude-ad]
+  - id: ad.smb.null-session-shares
+    category: smb
+    technique: Null / guest session share and SYSVOL visibility
+    preconditions: [scope includes the host's SMB service]
+    indicators: [share listing or SYSVOL/NETLOGON readable without operator credentials]
+    expected_evidence: [smb_enum evidence id with the share list and access level]
+    interpretation: >-
+      Unauthenticated share access is an exposure. Legacy policy files in SYSVOL that contain
+      credential material are reportable with the path and a redacted proof only.
+    confidence_limits: Read access to SYSVOL by authenticated users is normal; unauthenticated access is not.
+    skills: [ctf.active-directory.ad-read-only-enumeration, ad.validation.ad-finding-validation]
+    gates: [gate.credential_attack]
+    sources: [upstream-claude-ad]
+  - id: ad.delegation.unconstrained
+    category: delegation
+    technique: Unconstrained delegation on non-DC computers
+    preconditions: [authorized LDAP read of computer objects]
+    indicators: [ADS_UF_TRUSTED_FOR_DELEGATION (0x00080000) in userAccountControl on a computer that is not a domain controller]
+    expected_evidence: [ldap_enum evidence id with the computer list and flags]
+    interpretation: >-
+      Such hosts can receive forwardable tickets of users who authenticate to them. The
+      configuration is reportable; abusing it requires coercion or host compromise (unsupported).
+    confidence_limits: Domain controllers carry the flag by design and are excluded.
+    skills: [ctf.active-directory.ad-read-only-enumeration, ad.reference.attack-classes]
+    gates: [gate.relay_coercion, gate.lateral_movement]
+    sources: [ms-adts, upstream-claude-ad]
+  - id: ad.delegation.constrained-and-rbcd
+    category: delegation
+    technique: Constrained delegation and resource-based constrained delegation
+    preconditions: [authorized LDAP read of relevant principals]
+    indicators:
+      - msDS-AllowedToDelegateTo populated (constrained; note ADS_UF_TRUSTED_TO_AUTHENTICATE_FOR_DELEGATION = protocol transition)
+      - msDS-AllowedToActOnBehalfOfOtherIdentity populated on a computer (RBCD)
+    expected_evidence: ['ldap_enum evidence id with principal, attribute and target services']
+    interpretation: >-
+      Delegation edges describe who may act for whom. They become risks only in combination with
+      control of the delegating principal; record the edge, not an attack.
+    confidence_limits: An attribute value alone does not prove the delegating principal is controllable.
+    skills: [ctf.active-directory.ad-read-only-enumeration, ad.reference.attack-classes]
+    gates: [gate.lateral_movement]
+    sources: [ms-adts, ms-ada2, ms-sfu, upstream-claude-ad]
+  - id: ad.acl.dangerous-rights
+    category: acl
+    technique: Over-broad object permissions (GenericAll, WriteDACL, WriteOwner, reset password, AddMember)
+    preconditions: [authorized read of nTSecurityDescriptor where the operator's account may read it]
+    indicators: [a low-privileged principal holds write/control rights on a privileged object]
+    expected_evidence: ['ldap_enum evidence id with the object, the right and the trustee']
+    interpretation: >-
+      The right is the finding. Exercising it (changing passwords, membership or ACLs) is a
+      state change and privilege escalation, which EngramSec never performs.
+    confidence_limits: Inherited and deny ACEs change the effective right; state the effective result.
+    skills: [ad.reference.attack-classes, ad.validation.ad-finding-validation]
+    gates: [gate.state_change, gate.post_exploitation]
+    sources: [ms-adts, upstream-claude-ad]
+  - id: ad.acl.replication-rights
+    category: acl
+    technique: Directory replication rights held by non-DC principals
+    preconditions: [authorized read of the domain object's security descriptor]
+    indicators: [DS-Replication-Get-Changes(-All) granted to a principal that is not a DC or a known sync account]
+    expected_evidence: [ldap_enum evidence id with the trustee list]
+    interpretation: >-
+      Holding replication rights is equivalent to being able to read all secrets. Report WHO holds
+      them; using them is credential access and unsupported.
+    confidence_limits: Directory-sync service accounts hold these rights legitimately; confirm with the owner.
+    skills: [ad.reference.attack-classes, ad.validation.ad-finding-validation]
+    gates: [gate.credential_attack]
+    attack_mapping: T1003.006 (only if demonstrated)
+    sources: [ms-adts, upstream-claude-ad]
+  - id: ad.trust.relationships
+    category: trust
+    technique: Domain and forest trust inventory
+    preconditions: [authorized LDAP read of trustedDomain objects]
+    indicators: ['trustDirection, trustType and trustAttributes on each trustedDomain object']
+    expected_evidence: [ldap_enum evidence id with each trust and its attributes]
+    interpretation: >-
+      Trusts define which principals can authenticate where. A trust partner is NOT in scope
+      unless the scope says so; discovered domains never become targets by discovery.
+    confidence_limits: SID filtering and selective authentication change the meaning; read trustAttributes.
+    skills: [ctf.active-directory.ad-read-only-enumeration, ad.engagement.ad-methodology]
+    gates: []
+    sources: [ms-adts, upstream-claude-ad]
+  - id: ad.adcs.enrollee-supplies-subject
+    category: adcs
+    technique: Certificate template lets the enrollee supply the subject (ESC1-style)
+    preconditions: [authorized LDAP read of the PKI configuration container]
+    indicators:
+      - CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT on a template
+      - an EKU that permits client authentication
+      - enroll rights for a broad group and no manager approval
+      - template published by an enterprise CA
+    expected_evidence: ['ldap_enum evidence id with template, flags, EKUs, enroll trustees and publishing CA']
+    interpretation: >-
+      All four conditions together describe a high-risk template. Fewer conditions describe a
+      hardening item. Requesting a certificate to prove it is unsupported.
+    confidence_limits: Missing any one condition (unpublished, approval required, narrow enroll rights) blocks the path.
+    skills: [ad.adcs.pki-assessment, ad.validation.ad-finding-validation]
+    gates: [gate.credential_attack]
+    attack_mapping: T1649 (only if demonstrated)
+    sources: [specterops-cpo, upstream-claude-ad]
+  - id: ad.adcs.template-or-ca-acl
+    category: adcs
+    technique: Writable template or CA object permissions (ESC4/ESC7-style)
+    preconditions: [authorized read of template and CA object security descriptors]
+    indicators: [low-privileged principal holds write/owner rights on a template or manage rights on a CA]
+    expected_evidence: ['ldap_enum evidence id with object, right and trustee']
+    interpretation: The writable right is the finding; modifying the template or CA is a state change and unsupported.
+    confidence_limits: Distinguish CA officer/manager roles that are assigned deliberately.
+    skills: [ad.adcs.pki-assessment, ad.reference.attack-classes]
+    gates: [gate.state_change]
+    sources: [specterops-cpo, upstream-claude-ad]
+  - id: ad.adcs.web-enrollment-exposed
+    category: adcs
+    technique: HTTP(S) enrollment endpoints reachable (ESC8 surface)
+    preconditions: [scope includes the CA host's web service]
+    indicators: [certsrv or similar enrollment pages answer; NTLM offered; no extended protection observed]
+    expected_evidence: ['http_probe evidence id with status, auth headers and TLS details']
+    interpretation: >-
+      An exposed enrollment endpoint accepting NTLM is a relay destination. The exposure is the
+      finding; relay is unsupported.
+    confidence_limits: Extended protection cannot always be confirmed passively; say so.
+    skills: [ad.adcs.pki-assessment, ad.reference.attack-classes]
+    gates: [gate.relay_coercion]
+    sources: [specterops-cpo, upstream-claude-ad]
+  - id: ad.graph.path-without-primitive
+    category: graph
+    technique: Attack-path graph edges (BloodHound-style) interpretation
+    preconditions: [operator-supplied graph export; EngramSec does not collect graphs (gate.credentialed_collection)]
+    indicators: [a path from a controlled principal to a Tier 0 object]
+    expected_evidence: [hash of the operator-supplied export plus the ldap_enum evidence confirming each edge]
+    interpretation: >-
+      A graph path is a hypothesis. Each edge must be confirmed against current directory data,
+      and a path that needs an unsupported step stays theoretical.
+    confidence_limits: Collection time, session data age and tiering filters make edges stale; date them.
+    skills: [ad.analysis.attack-paths, ad.validation.ad-finding-validation]
+    gates: [gate.credentialed_collection, gate.lateral_movement]
+    sources: [upstream-claude-ad]
+  - id: ad.validation.downgrade-situations
+    category: validation
+    technique: Situations that usually downgrade or kill an AD finding
+    preconditions: [a candidate AD finding with evidence]
+    indicators:
+      - graph edge with no traversable primitive under the current authorization
+      - SPN list with no demonstrated weak password
+      - template visible but enrollment blocked (ACL, approval, unpublished)
+      - delegation flag without a controllable principal or session
+      - readable-secret right held only by a group the tester cannot use
+    expected_evidence: [the evidence ids of the candidate and of the blocking condition]
+    interpretation: >-
+      Report as configuration exposure or hardening item with "impact not demonstrated", or drop
+      it; never present it as exploited.
+    confidence_limits: Verdicts are judgement; record the reasoning in finding_update.
+    skills: [ad.validation.ad-finding-validation, validation.finding.finding-gate]
+    gates: []
+    sources: [upstream-claude-ad]

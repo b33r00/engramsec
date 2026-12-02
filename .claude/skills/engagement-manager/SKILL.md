@@ -12,6 +12,7 @@ description: >-
 Engagement name and target; for bug bounty, a scope file (YAML). The mode is `ctf` or `bugbounty`.
 
 ## Workflow
+0. V2: `methodology_route(action='capabilities')` lists capabilities and approval/unsupported gates for this mode.
 1. **New:** `session_start(engagement, target[, scope_file])`. Bug bounty without scope fails closed — import one with `scope_validate(path)` then `session_start(..., scope_file=path)`.
 2. **Resume:** `engagement_resume()` — loads the < 4 KB checkpoint, verifies identity + scope hash, lists open hypotheses, relevant artifacts and next steps. It executes nothing. Heed `scope_check.match=false`.
 3. **Orient:** `engagement_summary()`; drill down only via ids (`finding_show`, `artifact_metadata`, `hypothesis_list`).

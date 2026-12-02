@@ -1,6 +1,6 @@
 # Generated index — edit skills' frontmatter and regenerate, or edit carefully by hand.
-catalog_version: 1.0.0
-updated: '2026-11-30'
+catalog_version: 2.0.0
+updated: '2026-12-02'
 description: Level-1 index of the pentest-mcp methodology. Skills are loaded on demand (methodology_show); recommendations
   come from methodology_next. CTF and bug-bounty skills are separate.
 source_registry:
@@ -180,6 +180,130 @@ skills:
   modes:
   - ctf
   name: Windows host enumeration
+- id: core.engagement.kickoff
+  path: core/engagement/kickoff
+  category: engagement
+  modes:
+  - ctf
+  - bugbounty
+  name: Engagement kickoff and orientation
+- id: core.engagement.roe-and-gates
+  path: core/engagement/roe-and-gates
+  category: engagement
+  modes:
+  - ctf
+  - bugbounty
+  name: Rules of engagement and policy gates
+- id: core.engagement.ethical-escalation
+  path: core/engagement/ethical-escalation
+  category: engagement
+  modes:
+  - ctf
+  - bugbounty
+  name: Ethical stop and escalation
+- id: validation.finding.finding-gate
+  path: validation/finding/finding-gate
+  category: validation
+  modes:
+  - ctf
+  - bugbounty
+  name: Finding validation gate
+- id: validation.evidence.evidence-hygiene
+  path: validation/evidence/evidence-hygiene
+  category: validation
+  modes:
+  - ctf
+  - bugbounty
+  name: Evidence hygiene
+- id: reporting.finding.report-draft
+  path: reporting/finding/report-draft
+  category: reporting
+  modes:
+  - ctf
+  - bugbounty
+  name: Report draft from verified findings
+- id: reporting.finding.retest
+  path: reporting/finding/retest
+  category: reporting
+  modes:
+  - ctf
+  - bugbounty
+  name: Fix retest
+- id: web.input.injection-verification
+  path: web/input/injection-verification
+  category: input
+  modes: &id001
+  - ctf
+  - bugbounty
+  name: Injection candidate verification
+- id: web.input.file-and-path-handling
+  path: web/input/file-and-path-handling
+  category: input
+  modes: *id001
+  name: File and path handling review
+- id: web.client.cors-csrf-framing
+  path: web/client/cors-csrf-framing
+  category: client
+  modes: *id001
+  name: CORS, CSRF and framing review
+- id: web.ssrf.ssrf-verification
+  path: web/ssrf/ssrf-verification
+  category: ssrf
+  modes: *id001
+  name: Server-side request verification
+- id: web.tokens.jwt-oauth
+  path: web/tokens/jwt-oauth
+  category: tokens
+  modes: *id001
+  name: JWT and OAuth flow review
+- id: web.logic.race-condition-assessment
+  path: web/logic/race-condition-assessment
+  category: logic
+  modes: *id001
+  name: Race condition assessment (gated)
+- id: ad.engagement.ad-methodology
+  path: ad/engagement/ad-methodology
+  category: engagement
+  modes:
+  - ctf
+  name: Active Directory methodology (read-only)
+- id: ad.adcs.pki-assessment
+  path: ad/adcs/pki-assessment
+  category: adcs
+  modes:
+  - ctf
+  name: AD CS configuration review (read-only)
+- id: ad.analysis.attack-paths
+  path: ad/analysis/attack-paths
+  category: analysis
+  modes:
+  - ctf
+  name: Directory attack-path analysis (planned capability)
+- id: network.fingerprint.service-correlation
+  path: network/fingerprint/service-correlation
+  category: fingerprint
+  modes:
+  - ctf
+  - bugbounty
+  name: Service fingerprint correlation
+- id: ad.reference.attack-classes
+  path: ad/reference/attack-classes
+  category: reference
+  modes:
+  - ctf
+  name: AD technique classes (reference, knowledge only)
+- id: ad.validation.ad-finding-validation
+  path: ad/validation/ad-finding-validation
+  category: validation
+  modes:
+  - ctf
+  name: AD finding validation (verdicts and downgrade rules)
+- id: ad.reporting.ad-report-fields
+  path: ad/reporting/ad-report-fields
+  category: reporting
+  modes:
+  - ctf
+  name: AD report fields (affected principals, path, gates)
 trees:
 - id: tree.initial-recon
   name: Initial reconnaissance

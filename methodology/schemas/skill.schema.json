@@ -2,42 +2,465 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "pentest-mcp/methodology/skill.schema.json",
   "title": "SKILL.md frontmatter",
-  "description": "Frontmatter of every methodology SKILL.md. The Markdown body must additionally contain the sections: Objectives, Enumeration steps, Expected observations, Evidence requirements, False positives, Reuse existing artifacts, Follow-up (checked by methodology.validate_skill), and the whole file must be <= 4096 bytes.",
+  "description": "Frontmatter of every methodology SKILL.md. The Markdown body must additionally contain the sections: Objectives, Enumeration steps, Expected observations, Evidence requirements, False positives, Reuse existing artifacts, Follow-up (checked by methodology.validate_skill), and the whole file must be <= 4096 bytes. Schema v2 (schema_version: 2) adds routing metadata: negative_triggers, capabilities, requires_artifacts/produces_artifacts, auth, workflow (DAG), stop_conditions, escalation, completion, risk_gates, context_budget, deprecation and provenance (checked by methodology_v2.validate_v2).",
   "type": "object",
-  "required": ["id", "name", "description", "version", "last_reviewed", "modes", "category", "target_types",
-               "risk_level", "prerequisites", "scope_requirements", "triggers", "mcp_tools", "follow_up",
-               "sources", "license"],
+  "required": [
+    "id",
+    "name",
+    "description",
+    "version",
+    "last_reviewed",
+    "modes",
+    "category",
+    "target_types",
+    "risk_level",
+    "prerequisites",
+    "scope_requirements",
+    "triggers",
+    "mcp_tools",
+    "follow_up",
+    "sources",
+    "license"
+  ],
   "additionalProperties": false,
   "properties": {
-    "id": {"type": "string", "pattern": "^(ctf|bugbounty)\\.[a-z0-9-]+\\.[a-z0-9-]+$"},
-    "name": {"type": "string", "minLength": 3, "maxLength": 80},
-    "description": {"type": "string", "minLength": 20, "maxLength": 300},
-    "version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
-    "last_reviewed": {"type": ["string"], "format": "date"},
-    "review_interval_days": {"type": "integer", "minimum": 30},
-    "modes": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["ctf", "bugbounty"]}},
-    "category": {"type": "string"},
-    "target_types": {"type": "array", "minItems": 1, "items": {"type": "string"}},
-    "risk_level": {"enum": ["low", "medium", "high"],
-                   "description": "low = passive/read-only, medium = active enumeration, high = may alter state; requires explicit approval"},
-    "priority": {"type": "integer", "minimum": 0, "maximum": 100},
-    "triggers": {"description": "Declarative condition (see methodology.evaluate) that makes the skill relevant"},
-    "prerequisites": {"type": "array", "items": {"type": "object", "required": ["text"],
-                       "properties": {"when": {}, "text": {"type": "string"}}, "additionalProperties": false}},
-    "scope_requirements": {"type": "object", "required": ["targets_must_be_in_scope"],
-      "properties": {"requires_defined_scope": {"type": "boolean"},
-                     "targets_must_be_in_scope": {"type": "boolean"},
-                     "notes": {"type": "string"}}, "additionalProperties": false},
-    "mcp_tools": {"type": "array", "minItems": 1, "items": {"type": "string"}},
-    "actions": {"type": "array", "items": {"type": "object", "required": ["tool", "why"],
-      "properties": {"tool": {"type": "string"}, "args": {"type": "string"}, "why": {"type": "string"},
-                     "when": {}, "max_targets": {"type": "integer"}}, "additionalProperties": false}},
-    "follow_up": {"type": "array", "items": {"type": "string"}},
-    "sources": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["id", "title", "version", "url"],
-      "properties": {"id": {"type": "string"}, "title": {"type": "string"}, "version": {"type": "string"},
-                     "url": {"type": "string", "pattern": "^https://"},
-                     "sections": {"type": "array", "items": {"type": "string"}}}, "additionalProperties": false}},
-    "license": {"type": "object", "required": ["spdx", "attribution"],
-      "properties": {"spdx": {"type": "string"}, "attribution": {"type": "string"}}, "additionalProperties": false}
+    "id": {
+      "type": "string",
+      "pattern": "^(ctf|bugbounty|core|validation|reporting|web|api|ad|network)\\.[a-z0-9-]+\\.[a-z0-9-]+$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 80
+    },
+    "description": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 300
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "last_reviewed": {
+      "type": [
+        "string"
+      ],
+      "format": "date"
+    },
+    "review_interval_days": {
+      "type": "integer",
+      "minimum": 30
+    },
+    "modes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "ctf",
+          "bugbounty"
+        ]
+      }
+    },
+    "category": {
+      "type": "string"
+    },
+    "target_types": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "risk_level": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "description": "low = passive/read-only, medium = active enumeration, high = may alter state; requires explicit approval"
+    },
+    "priority": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "triggers": {
+      "description": "Declarative condition (see methodology.evaluate) that makes the skill relevant"
+    },
+    "prerequisites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "when": {},
+          "text": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "scope_requirements": {
+      "type": "object",
+      "required": [
+        "targets_must_be_in_scope"
+      ],
+      "properties": {
+        "requires_defined_scope": {
+          "type": "boolean"
+        },
+        "targets_must_be_in_scope": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mcp_tools": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "tool",
+          "why"
+        ],
+        "properties": {
+          "tool": {
+            "type": "string"
+          },
+          "args": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "when": {},
+          "max_targets": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "follow_up": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "version",
+          "url"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "license": {
+      "type": "object",
+      "required": [
+        "spdx",
+        "attribution"
+      ],
+      "properties": {
+        "spdx": {
+          "type": "string"
+        },
+        "attribution": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "schema_version": {
+      "enum": [
+        1,
+        2
+      ]
+    },
+    "negative_triggers": {
+      "description": "Declarative condition; when TRUE the skill is not applicable now (reason reported)"
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required"
+      ],
+      "properties": {
+        "required": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "optional": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "requires_artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "type",
+          "why"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "optional": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "produces_artifacts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "auth": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "accounts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "operator_supplied_only": {
+          "const": true
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "workflow": {
+      "type": "object",
+      "required": [
+        "nodes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "kind",
+              "text"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9_-]+$"
+              },
+              "kind": {
+                "enum": [
+                  "tool",
+                  "skill",
+                  "manual",
+                  "decision",
+                  "gate"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "tool": {
+                "type": "string"
+              },
+              "skill": {
+                "type": "string"
+              },
+              "gate": {
+                "type": "string"
+              },
+              "capability": {
+                "type": "string"
+              },
+              "depends_on": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "when": {},
+              "optional": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "stop_conditions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "escalation": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "completion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "when": {},
+        "requires_finding_state": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "risk_gates": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "context_budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "skill_bytes": {
+          "type": "integer",
+          "maximum": 4096
+        },
+        "reference_bytes": {
+          "type": "integer",
+          "maximum": 16000
+        },
+        "load": {
+          "enum": [
+            "on_demand",
+            "section_only"
+          ]
+        }
+      }
+    },
+    "deprecated": {
+      "type": "object",
+      "required": [
+        "since",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "since": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "superseded_by": {
+          "type": "string"
+        }
+      }
+    },
+    "provenance": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "source",
+          "decision"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "decision": {
+            "enum": [
+              "ORIGINAL",
+              "ADOPT_CONCEPT",
+              "ADAPT_WITH_ATTRIBUTION",
+              "REFERENCE_ONLY"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    }
   }
 }

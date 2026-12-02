@@ -223,6 +223,11 @@ def rate_flags(tool: str, threads: int, rate: Optional[float] = "config") -> lis
         out += ["-c", str(threads)]
         if r:
             out += ["-rl", str(r)]
+    elif tool == "wfuzz":  # wfuzz only has a per-thread delay: 1 thread @ 1/rate
+        if r:
+            out += ["-t", "1", "-s", f"{1.0 / r:.3f}"]
+        else:
+            out += ["-t", str(threads)]
     return out
 
 

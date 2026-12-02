@@ -17,6 +17,7 @@ bugbounty-mode engagement with an imported scope policy (`scope_summary()` shows
 3. Passive discovery: `subdomain_enum(domain)`; resolve with `dns_resolve`. Discovered names are NOT authorized — `scope_check(host)` decides.
 4. Probe only in-scope hosts: `http_probe(url)`; then hand off to web-enumeration / api-security.
 5. Follow `methodology_next()`; mark progress with `methodology_mark`.
+6. Program scope from HackerOne/Bugcrowd: `platform(action='scope_import', ...)` writes an INACTIVE candidate file → review → `scope_validate` → `session_start(scope_file=...)`. Optional adapters (`adapter_run`): subfinder needs `approve=True` (third-party sources); naabu is gated in bug bounty.
 
 ## Tools
 `scope_summary` `scope_check` `subdomain_enum` `dns_lookup` `dns_resolve` `http_probe` `artifact_search` `methodology_next|show|mark`

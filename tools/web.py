@@ -92,24 +92,32 @@ def _derived_wordlist(base_wl: Optional[str], mode: str, extensions: str, base_n
         return str(out), len(words)
     if not base_wl:
         return None, 0
-    raw_lines = Path(base_wl).read_text(errors="replace").splitlines()
+    import wordlist_manager as wlm
     # blank lines and '#' comments are never entries: a comment sent as a path
     # is cut at the fragment and requests '/', and extensions would be appended
-    # to it (seen in the Step 7 real session).
-    lines = [ln.strip() for ln in raw_lines if ln.strip() and not ln.strip().startswith("#")]
-    if max_words:
-        lines = lines[:int(max_words)]
+    # to it (seen in the Step 7 real session). V2: streamed (huge lists are
+    # never loaded into memory); NUL and over-long lines are dropped too.
     if mode == "file":
         exts = exts or _DEFAULT_FILE_EXTS.split(",")
-        words = [f"{w}.{e}" for w in lines for e in exts if "." not in w]
         out = workdir / "file-wordlist.txt"
-        out.write_text("\n".join(words) + "\n")
-        return str(out), len(words)
-    if max_words or len(lines) != len(raw_lines):
-        out = workdir / "dir-wordlist.txt"
-        out.write_text("\n".join(lines) + "\n")
-        return str(out), len(lines)
-    return base_wl, len(lines)
+        n = 0
+        with open(out, "w", encoding="utf-8") as fh:
+            for i, w in enumerate(wlm.iter_entries(base_wl)):
+                if max_words and i >= int(max_words):
+                    break
+                if "." in w:
+                    continue
+                for e in exts:
+                    fh.write(f"{w}.{e}\n")
+                    n += 1
+        return str(out), n
+    if not max_words:
+        info = wlm.deep_inspect(base_wl)  # streamed; a clean list is used as-is (v1 contract, no copy)
+        if info["clean"]:
+            return base_wl, info["entries"]
+    out = workdir / "dir-wordlist.txt"
+    n = wlm.write_sanitized(base_wl, out, max_words)
+    return str(out), n
 
 
 def _filter_wordlist_by_scope(wl_path: str, base_url: str, extensions: str, mode: str,
@@ -275,7 +283,7 @@ async def web_dir_scan(
     filter_words: Optional[str] = None, filter_lines: Optional[str] = None,
     threads: Optional[int] = None, recursion_depth: int = 0, auto_calibrate: bool = True,
     base_name: str = "index", max_words: Optional[int] = None, force: bool = False,
-    max_results: int = 25,
+    max_results: int = 25, wordlist_profile: Optional[str] = None,
 ) -> dict:
     """Directory / file / extension discovery with ffuf (preferred),
     feroxbuster, gobuster or dirsearch.
@@ -298,6 +306,21 @@ async def web_dir_scan(
     if reason:
         return webcore.denied("web_dir_scan", nurl, args, reason, parent_run_id)
 
+    # V2 Wordlist Manager: resolve BEFORE the cache key so the key carries the
+    # resolved list's identity (path + SHA-256 via scan_cache) — a changed or
+    # newly installed default list invalidates earlier cached results.
+    sel = None
+    if mode != "ext":
+        import wordlist_manager as wlm
+        sel = wlm.resolve(wordlist, wordlist_profile, "web_content")
+        if sel.get("status") != "ok":
+            return webcore.finalize("web_dir_scan", nurl, args, {
+                "status": "no_wordlist", "wordlist_error": sel,
+                "result": sel.get("message") or "No usable wordlist. Pass `wordlist=` (path or wl- id) or a "
+                                                "`wordlist_profile` (small|medium|large|api|technology:<tech>)."},
+                observe_flag=observe, attach_to=attach_to, parent_run_id=parent_run_id)
+        args.update({"wordlist": sel["path"], "wordlist_id": sel["id"], "wordlist_profile": sel["profile"]})
+
     ckey = inventory.cache_key("web_dir_scan", nurl, args)
     if not force:
         hit = webcore.cached_result("web_dir_scan", nurl, ckey, args, parent_run_id)
@@ -313,11 +336,7 @@ async def web_dir_scan(
         return _f({"status": "unavailable", "dependency_message": "; ".join(notes) or
                    "none of ffuf/feroxbuster/gobuster/dirsearch is installed", "result": None})
 
-    wl = wordlist or _default_wordlist() or (str(_BUNDLED_WORDLIST) if _BUNDLED_WORDLIST.exists() else None)
-    if mode != "ext" and (not wl or not Path(wl).exists()):
-        return _f({"status": "no_wordlist", "dependency_message": "; ".join(notes),
-                   "result": "No wordlist supplied and none of the common wordlist paths exist. "
-                   "Pass `wordlist=` explicitly."})
+    wl = sel["path"] if sel else None
 
     work = webcore.scratch_dir()
     try:
@@ -418,7 +437,9 @@ async def web_dir_scan(
     trimmed = dict(result)
     out = {
         "status": "ran", "tool_used": chosen, "mode": mode,
-        "wordlist_used": wordlist or wl, "wordlist_size": n_words,
+        "wordlist_used": wl, "wordlist_size": n_words,
+        "wordlist": __import__("wordlist_manager").selection_meta(sel) if sel else None,
+        "wordlist_why": sel.get("why") if sel else None,
         "dependency_message": "; ".join(notes) or f"{chosen} available",
         "scope_filtered_words": scope_filtered,
         "counts": {"raw": total_raw, "filtered_baseline": filtered_baseline,
@@ -442,42 +463,123 @@ async def web_dir_scan(
     return out
 
 
+# ffuf flags that would bypass EngramSec policy (target/wordlist identity, rate
+# budget, output location, proxies, arbitrary command input or request files)
+_FFUF_DENY_FLAGS = {"-u", "-w", "-request", "-request-proto", "-x", "-replay-proxy", "-o", "-od", "-of",
+                    "-debug-log", "-config", "-input-cmd", "-input-num", "-input-shell", "-scraperfile",
+                    "-scrapers", "-rate", "-t", "-recursion", "-recursion-depth", "-mode", "-ic",
+                    "-noninteractive", "-sni"}
+_FFUF_STATE_FLAGS = {"-X", "-d", "-data", "-data-ascii", "-data-binary"}
+
+
+def _ffuf_extra_violation(flags: list[str], approve_state_change: bool) -> Optional[str]:
+    for i, f in enumerate(flags):
+        name = f.split("=", 1)[0]
+        if name in _FFUF_DENY_FLAGS:
+            return (f"ffuf flag {name} is managed by EngramSec (target, wordlist, rate, output, proxy and "
+                    "input-command handling) and cannot be passed in extra_args")
+        if name == "-H":
+            hv = f.split("=", 1)[1] if "=" in f else (flags[i + 1] if i + 1 < len(flags) else "")
+            if hv.lower().replace(" ", "").startswith(("host:", "x-forwarded-host:")):
+                return "Host/X-Forwarded-Host header fuzzing is not allowed here; use vhost_enum"
+        if name in _FFUF_STATE_FLAGS:
+            if name == "-X":
+                m = (f.split("=", 1)[1] if "=" in f else (flags[i + 1] if i + 1 < len(flags) else "")).upper()
+                if m in webcore.SAFE_METHODS:
+                    continue
+            if not approve_state_change:
+                return (f"ffuf {name} sends a request body / non-safe method that can alter target state; "
+                        "explicit approval required (approve_state_change=True)")
+    return None
+
+
 async def ffuf_fuzz(url_with_fuzz: str, wordlist: Optional[str] = None, extra_args: str = "", timeout: int = 300,
                     attach_to: Optional[str] = None, observe: bool = False,
-                    parent_run_id: Optional[str] = None) -> dict:
-    """Raw ffuf fuzzing — `url_with_fuzz` must contain the literal FUZZ keyword,
-    e.g. 'https://target/FUZZ' or 'https://target/api/FUZZ?id=1'. Falls back to wfuzz."""
+                    parent_run_id: Optional[str] = None, wordlist_profile: Optional[str] = None,
+                    wordlist_purpose: str = "web_content", approve_state_change: bool = False,
+                    max_words: Optional[int] = None) -> dict:
+    """Raw ffuf fuzzing — `url_with_fuzz` must contain the literal FUZZ keyword in
+    its path or query, e.g. 'https://target/FUZZ' or 'https://target/api/x?id=FUZZ'.
+    Falls back to wfuzz.
+
+    V2: the wordlist comes from the Wordlist Manager (explicit `wordlist` path /
+    wl- id, else `wordlist_profile` + `wordlist_purpose`, else the v1 default
+    order); comments/blank lines are stripped before ffuf sees them. The URL is
+    scope+CNAME gated like every web tool, the run holds a lease on the
+    engagement rate budget, and extra_args may not override target, wordlist,
+    rate, output, proxy or input-command handling."""
+    import wordlist_manager as wlm
+    args = {"extra_args": extra_args, "wordlist": wordlist, "wordlist_profile": wordlist_profile,
+            "wordlist_purpose": wordlist_purpose, "approve_state_change": approve_state_change,
+            "max_words": max_words}
+
     def _f(out):
-        return _final("ffuf_fuzz", url_with_fuzz, {"extra_args": extra_args},
-                      out, attach_to, observe, parent_run_id)
+        return _final("ffuf_fuzz", url_with_fuzz, args, out, attach_to, observe, parent_run_id)
+
+    if "FUZZ" not in url_with_fuzz:
+        return _f({"status": "error", "result": "url_with_fuzz must contain the FUZZ keyword"})
+    from urllib.parse import urlsplit
+    parts = urlsplit(url_with_fuzz)
+    if "FUZZ" in (parts.scheme + parts.netloc):
+        return _f({"status": "denied", "reason": "FUZZ in the scheme/host/port is not allowed: every generated "
+                   "host would need its own scope decision — use vhost_enum / subdomain tools",
+                   "result": {"denied": True}})
+    probe_url = url_with_fuzz.replace("FUZZ", "engramsec-probe")
+    reason = await webcore.full_gate(probe_url, tool="ffuf_fuzz")
+    if reason:
+        return _f({"status": "denied", "reason": reason, "policy": "scope",
+                   "result": {"denied": True, "denied_reason": reason}})
+    try:
+        extra_flags = shlex.split(extra_args) if extra_args else []
+    except ValueError as e:
+        return _f({"status": "error", "result": f"cannot parse extra_args: {e}"})
+    bad = _ffuf_extra_violation(extra_flags, approve_state_change)
+    if bad:
+        return _f({"status": "denied", "reason": bad, "policy": "ffuf_args", "result": {"denied": True}})
+    if any("FUZZ" in f for f in extra_flags) and not approve_state_change:
+        return _f({"status": "denied", "reason": "FUZZ outside the URL (headers/body) needs "
+                   "approve_state_change=True", "result": {"denied": True}})
+
     resolution: ToolResolution = depman.resolve("ffuf")
     log_dependency_event("ffuf", resolution.source, resolution.message)
-
     if resolution.tool_to_use is None:
         return _f({"status": "unavailable", "dependency_message": resolution.message, "result": None})
 
-    wl = wordlist or _default_wordlist()
-    if not wl:
-        return _f({
-            "status": "no_wordlist",
-            "dependency_message": resolution.message,
-            "result": "No wordlist supplied and none of the common wordlist paths exist. "
-            "Pass `wordlist=` explicitly.",
-        })
+    sel = wlm.resolve(wordlist, wordlist_profile, wordlist_purpose)
+    if sel.get("status") != "ok":
+        return _f({"status": "no_wordlist", "dependency_message": resolution.message, "wordlist_error": sel,
+                   "result": sel.get("message") or "No usable wordlist. Pass `wordlist=` explicitly."})
+    args.update({"wordlist": sel["path"], "wordlist_id": sel["id"], "wordlist_sha256": sel["sha256"],
+                 "wordlist_profile": sel["profile"]})
 
-    extra_flags = shlex.split(extra_args) if extra_args else []
-    if resolution.tool_to_use == "ffuf":
-        cmd = ["ffuf", "-u", url_with_fuzz, "-w", wl, *extra_flags]
-    else:  # wfuzz fallback: FUZZ keyword works the same way
-        cmd = ["wfuzz", "-w", wl, *extra_flags, url_with_fuzz]
-
-    result = await run_command(cmd, timeout=timeout, target=url_with_fuzz)
+    work = webcore.scratch_dir()
+    try:
+        clean = work / "ffuf-wordlist.txt"
+        n_words = wlm.write_sanitized(sel, clean, max_words)
+        thr = webcore.effective_threads(None)
+        try:
+            async with webcore.external_rate("ffuf", timeout=timeout, target=probe_url) as leased:
+                if resolution.tool_to_use == "ffuf":
+                    cmd = ["ffuf", "-u", url_with_fuzz, "-w", str(clean), "-ic", "-noninteractive",
+                           *webcore.rate_flags("ffuf", thr, leased), *extra_flags]
+                else:  # wfuzz fallback: FUZZ keyword works the same way
+                    cmd = ["wfuzz", "-w", str(clean), *webcore.rate_flags("wfuzz", thr, leased), *extra_flags,
+                           url_with_fuzz]
+                result = await run_command(cmd, timeout=timeout, target=probe_url)
+        except ratelimit.RateBudgetBusy as e:
+            return _f({"status": "denied", "reason": str(e), "policy": "rate_budget",
+                       "result": {"denied": True, "denied_reason": str(e)}})
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
     if result.get("denied"):
         return _f({"status": "denied", "reason": result["denied_reason"], "result": result})
     return _f({
         "status": "ran",
         "tool_used": resolution.tool_to_use,
-        "wordlist_used": wl,
+        "wordlist_used": sel["path"],
+        "wordlist_size": n_words,
+        "wordlist": wlm.selection_meta(sel),
+        "wordlist_why": sel.get("why"),
         "dependency_message": resolution.message,
         "result": result,
     })
@@ -495,12 +597,25 @@ async def http_probe(target: str, timeout: int = 120,
     resolution: ToolResolution = depman.resolve("httpx")
     log_dependency_event("httpx", resolution.source, resolution.message)
 
+    httpx_bin = "httpx"
+    if resolution.tool_to_use == "httpx":
+        # V2.1: a binary NAMED httpx is not trusted — the Python httpx CLI shares the name. Same
+        # identity check as adapter_run; on failure fall back to curl (never run the impostor).
+        import adapters
+        ident = await adapters.identify(adapters.ADAPTERS["httpx"])
+        if ident.get("ok"):
+            httpx_bin = ident["realpath"]
+        else:
+            import shutil as _sh
+            alt = "curl" if _sh.which("curl") else None
+            resolution = ToolResolution("httpx", False, alt, "identity_failed",
+                                        f"{ident.get('reason')}; " + ("using curl." if alt else "no fallback."))
     if resolution.tool_to_use is None:
         return _f({"status": "unavailable", "dependency_message": resolution.message, "result": None})
 
     if resolution.tool_to_use == "httpx":
         cmd = [
-            "httpx", "-u", target, "-json", "-silent", "-no-color",
+            httpx_bin, "-u", target, "-json", "-silent", "-no-color",
             "-title", "-tech-detect", "-status-code", "-web-server", "-content-length",
         ]
     else:  # curl fallback: HEAD request, headers only

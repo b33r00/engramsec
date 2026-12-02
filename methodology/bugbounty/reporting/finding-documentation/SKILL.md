@@ -2,8 +2,8 @@
 id: bugbounty.reporting.finding-documentation
 name: Finding verification and report documentation
 description: Turn candidate observations into reproducible, scoped, evidence-backed reports or dismiss them.
-version: 1.0.0
-last_reviewed: '2026-11-30'
+version: 1.1.0
+last_reviewed: '2026-12-02'
 review_interval_days: 365
 modes:
 - bugbounty
@@ -56,6 +56,13 @@ license:
   spdx: CC-BY-SA-4.0
   attribution: Test/risk IDs and titles reference OWASP WSTG v4.2, OWASP API Security Top 10 2023 and/or OWASP ASVS
     4.0.3 © OWASP Foundation (CC BY-SA 4.0). Wording original; not affiliated with or endorsed by OWASP.
+schema_version: 2
+negative_triggers: {always: false}
+capabilities: {required: [finding.manage, evidence.manage, http.replay], optional: []}
+risk_gates: []
+completion: {notes: manual via methodology_mark (v1 semantics)}
+context_budget: {skill_bytes: 1280, load: on_demand}
+provenance: [{source: engramsec, decision: ORIGINAL, note: v1 skill; migrated to schema v2 in V2.1 without routing changes}]
 ---
 
 ## Objectives

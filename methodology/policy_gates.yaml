@@ -1,0 +1,62 @@
+# EngramSec V2 policy gates. A gate is declared by a skill (risk_gates) or by a
+# capability (gate). Gates NEVER widen scope: every action still passes the
+# central scope/mode/rate policy. They only add a requirement on top.
+#
+# kind: approval    — the operator must approve explicitly (per action; recorded
+#                     in the trace). Routing returns requires_approval, never runs.
+#       config      — needs an explicit operator configuration (e.g. own server).
+#       unsupported — no EngramSec tool performs this; routing reports it as
+#                     unavailable and suggests the manual / out-of-tool path.
+registry_version: 1
+gates:
+  gate.active_scan_bugbounty:
+    kind: approval
+    modes: [bugbounty]
+    applies: "port scanning in bug-bounty programs (often disallowed by program rules)"
+    approval: "program rules allow scanning + scope file ports/rate; operator confirms"
+  gate.active_scan:
+    kind: approval
+    modes: [ctf, bugbounty]
+    applies: "template/vulnerability scanners and proxy active scans (many requests, possible side effects)"
+    approval: "explicit template ids/tags or scan config, rate budget, in-scope target list"
+  gate.state_change:
+    kind: approval
+    modes: [ctf, bugbounty]
+    applies: "non-safe HTTP methods or bodies that may alter target state"
+    approval: "approve_state_change=True on the call; own test objects only"
+  gate.race_condition:
+    kind: approval
+    modes: [ctf, bugbounty]
+    applies: "concurrent request bursts against a single endpoint"
+    approval: "operator approval, own accounts/objects, smallest burst that shows the effect"
+  gate.oob_interaction:
+    kind: config
+    modes: [ctf, bugbounty]
+    applies: "out-of-band callbacks (DNS/HTTP interaction servers)"
+    approval: "an operator-owned interaction server configured explicitly; no default public server"
+  gate.credentialed_collection:
+    kind: unsupported
+    applies: "credentialed bulk directory collection (BloodHound collectors)"
+  gate.exploitation:
+    kind: unsupported
+    applies: "automated exploitation / payload injection tooling"
+  gate.credential_attack:
+    kind: unsupported
+    applies: "cracking, brute force, password spraying, roasting"
+  gate.relay_coercion:
+    kind: unsupported
+    applies: "authentication coercion and NTLM/Kerberos relay"
+  gate.lateral_movement:
+    kind: unsupported
+    applies: "lateral movement and remote execution"
+  gate.post_exploitation:
+    kind: unsupported
+    applies: "post-exploitation, persistence, credential dumping"
+  gate.destructive:
+    kind: unsupported
+    applies: "denial of service and destructive tests"
+  gate.third_party_query:
+    kind: approval
+    modes: [ctf, bugbounty]
+    applies: "queries that send target names to third-party services (passive subdomain sources)"
+    approval: "operator accepts that the target domain is disclosed to the passive sources (approve=True)"

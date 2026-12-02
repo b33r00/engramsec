@@ -1,0 +1,24 @@
+// EngramSec Burp extension (Montoya API). No network dependencies: the Montoya API is
+// taken from YOUR local Burp jar:  gradle --offline jar -PburpJar=/path/to/burpsuite_pro.jar
+plugins { id 'java' }
+
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+
+def burpJar = project.findProperty('burpJar')
+if (!burpJar) { throw new GradleException('pass -PburpJar=/absolute/path/to/burpsuite jar (Montoya API source)') }
+
+dependencies { compileOnly files(burpJar) }
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.compilerArgs += ['-Xlint:all,-serial', '-Werror', '-implicit:none', '-Xprefer:newer']
+}
+
+// Dependency-free tests (no JUnit download): gradle --offline selfTest -PburpJar=...
+tasks.register('selfTest', JavaExec) {
+    dependsOn 'testClasses'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'engramsec.burp.ExtensionTests'
+}
+
+jar { exclude 'engramsec/burp/DropFixture.class' }
