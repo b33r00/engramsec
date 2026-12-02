@@ -143,3 +143,50 @@ so import them as references, not as parallel skills, to avoid conflicting instr
 
 These need an independently written native skill, or U-2 resolved, and most also need tooling that EngramSec
 does not have yet.
+
+## ADAPT batch 1 integration (2026-12-02, `adapt-batch-1`)
+
+Seven per-class slices of `up:web2-vuln-classes` and the `ps:vuln-hunting` umbrella are now integrated
+as on-demand `adapt:` references (see `ADAPT_SKILL_IMPORT.md`). The web rows below move from PARTIAL to
+**COVERED (reference)** — a dedicated per-class methodology is now routable on demand, attached to its
+native host; the host's own workflow stays verification-first:
+
+| Class | adapt reference | Host |
+|---|---|---|
+| XSS (reflected/stored/DOM) | `adapt:adapt.upstream-claude-bug-bounty.web2-xss` | web.input.injection-verification |
+| SQL injection | `adapt:adapt.upstream-claude-bug-bounty.web2-sqli` | web.input.injection-verification |
+| SSTI | `adapt:adapt.upstream-claude-bug-bounty.web2-ssti` | web.input.injection-verification |
+| CSS injection | `adapt:adapt.upstream-claude-bug-bounty.web2-css-injection` | web.input.injection-verification |
+| Insecure deserialization | `adapt:adapt.upstream-claude-bug-bounty.web2-deserialization` | web.input.injection-verification |
+| File upload | `adapt:adapt.upstream-claude-bug-bounty.web2-file-upload` | web.input.file-and-path-handling |
+| LFI / path traversal | `adapt:adapt.upstream-claude-bug-bounty.web2-lfi-path-traversal` | web.input.file-and-path-handling |
+| Per-endpoint discovery (umbrella) | `adapt:adapt.pentest-skills.vuln-hunting` | web.input.injection-verification, bugbounty.input-validation.input-handling-review |
+
+Still **GAP** after this batch (no section in `web2-vuln-classes`, no other licence-clear source):
+OS command injection, NoSQL injection, XXE, CSRF/CORS depth. These need an independently authored
+native skill. Remaining ADAPT domains (auth/API, business logic/protocol, cloud/CI-CD/modern, AD,
+new-domain) are deferred to later batches.
+
+## ADAPT batch Domain 2 integration (2026-12-02)
+
+Twelve more `adapt:` references (see `ADAPT_SKILL_IMPORT.md`), filling the authentication / API /
+authorization / client-side rows. Dedicated per-class references now routable on demand:
+
+| Class | adapt reference | Host |
+|---|---|---|
+| IDOR / BOLA | `adapt:adapt.upstream-claude-bug-bounty.web2-idor-bola` | bugbounty.authorization.authorization-testing |
+| Broken access control / BFLA | `adapt:adapt.upstream-claude-bug-bounty.web2-broken-auth` | bugbounty.authorization.authorization-testing |
+| OAuth / OIDC | `adapt:adapt.upstream-claude-bug-bounty.web2-oauth-oidc` | web.tokens.jwt-oauth |
+| JWT / API misconfiguration | `adapt:adapt.upstream-claude-bug-bounty.web2-api-misconfig` | bugbounty.api.api-security-review |
+| Account takeover | `adapt:adapt.upstream-claude-bug-bounty.web2-ato` | bugbounty.authentication.authentication-testing |
+| MFA / 2FA bypass | `adapt:adapt.upstream-claude-bug-bounty.web2-mfa-bypass` | bugbounty.authentication.authentication-testing |
+| SAML / SSO | `adapt:adapt.upstream-claude-bug-bounty.web2-saml-sso` | web.tokens.jwt-oauth |
+| GraphQL | `adapt:adapt.upstream-claude-bug-bounty.graphql-audit` | bugbounty.api.api-security-review |
+| JavaScript / client recon | `adapt:adapt.upstream-claude-bug-bounty.jsmax` | bugbounty.web.web-surface-mapping |
+| Vulnerability chaining | `adapt:adapt.upstream-claude-bug-bounty.bug-chaining`, `adapt:adapt.pentest-skills.vuln-chaining` | validation.finding.finding-gate |
+| Research methodology | `adapt:adapt.pentest-skills.pentest-research` | network.fingerprint.service-correlation |
+
+Deferred (documented): `web2-recon` (duplication + active-scan/extraction pipeline), `client-reverse`
+(anti-bot/WAF evasion). Still GAP after Domain 2: NoSQL injection, standalone XXE, WebSocket/gRPC, and
+client-side trust-boundary analysis — need an independently authored native skill. Remaining ADAPT domains
+(AD, and the new-domain skills) are later batches.

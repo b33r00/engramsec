@@ -67,6 +67,24 @@ files, and every file starts with a header naming its source, commit, path and S
 
 Only the root `SKILL.md` of webapp-testing-checklist is included; its CC BY-SA 4.0 `references/` are not.
 
+## Adapted upstream skill references (`third_party/adapt/`)
+
+Twenty adapted skill references are included as third-party reference text (ADAPT batch
+`adapt-batch-1`), across two domains: **D1 (web injection & input handling)** — seven per-class slices of
+`web2-vuln-classes` plus the `vuln-hunting` umbrella; **D2 (authentication, API, authorization,
+client-side)** — seven more `web2-vuln-classes` slices (IDOR/BOLA, broken access control, OAuth/OIDC,
+API misconfiguration, account takeover, MFA bypass, SAML/SSO), plus `graphql-audit`, `bug-chaining`,
+`vuln-chaining`, `pentest-research` and `jsmax`. Two D2 candidates (`web2-recon`, `client-reverse`) are
+recorded as **deferred** (see provenance) and are not distributed. They are not covered by EngramSec's
+license; each keeps its upstream MIT license (stored next to the files) and starts with a header naming
+source, commit, path, SHA-256 and, for a slice, its slice SHA-256. Out-of-policy passages are removed and
+marked inline. Details: `third_party/adapt/ADAPT_MANIFEST.yaml` and `ADAPT_LOCK.json`.
+
+| Directory | Source | License | Notice |
+|---|---|---|---|
+| `third_party/adapt/upstream-claude-bug-bounty/` | https://github.com/shuvonsec/claude-bug-bounty @ `82f4512ec432` | MIT | Copyright (c) 2026 Claude Bug Bounty Hunter Contributors |
+| `third_party/adapt/pentest-skills/` | https://github.com/ahmdobeidat/pentest-skills @ `0776970614c8` | MIT | Copyright (c) 2026 Ahmad Shadi Obeidat (l0mb4rd) |
+
 ## Reference repositories
 
 Apart from `third_party/skills/`, no code or documentation from the audited reference repositories is included.

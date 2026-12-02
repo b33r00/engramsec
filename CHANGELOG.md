@@ -112,6 +112,68 @@ Details: `references/v2/V2_HARDENING_REPORT.md`.
 - `references/v2/BURP_MCP_INTEGRATION.md`: official Burp MCP server tools, the scope and evidence boundary, the
   capability mapping, and coexistence with the EngramSec extension.
 
+#### Upstream skill ADAPT batch — Domain 2: authentication, API, authorization, client-side (2026-12-02)
+- Continues the `adapt:` namespace and the deterministic slice-aware importer (no second system; the IMPORT
+  batch and Domain 1 are untouched). **12 new served references + 2 deferred.**
+- **Dedicated references** (host in parens):
+  - authorization: `web2-idor-bola`, `web2-broken-auth` (bugbounty.authorization.authorization-testing);
+  - tokens / SSO: `web2-oauth-oidc`, `web2-saml-sso` (web.tokens.jwt-oauth);
+  - API: `web2-api-misconfig` (mass assignment, JWT none / alg-confusion, prototype pollution, CORS) and
+    `graphql-audit` (bugbounty.api.api-security-review);
+  - authentication: `web2-ato`, `web2-mfa-bypass` (bugbounty.authentication.authentication-testing);
+  - JavaScript/client recon: `jsmax` (bugbounty.web.web-surface-mapping);
+  - chaining (impact correlation of verified findings): `bug-chaining`, `vuln-chaining`
+    (validation.finding.finding-gate; prerequisite finding:verified);
+  - research methodology: `pentest-research` (network.fingerprint.service-correlation).
+  - The seven new `web2-vuln-classes` auth/API slices are carved from the same 82f4512 source (14 slices now).
+- **Deferred, with reasons** (recorded + hashed, not distributed): `web2-recon` (duplicates native recon and is
+  an active-scan/VCS-dumping/`php://filter`/cron pipeline EngramSec runs only through its own scoped tools) and
+  `client-reverse` (reversing client-side request-signing + defeating anti-bot tokens = evasion, which EngramSec
+  forbids). The Claude-BugHunter `web2-recon` copy (UNKNOWN licence, U-2) was not used — only the clean upstream
+  MIT copy.
+- **Policy splitting** keeps detection / verification / impact-correlation and removes: OTP / reset-token
+  brute force, a race PoC, GraphQL batching OTP-brute + depth-bomb + WAF bypass + the autonomous sweep script,
+  `bug-chaining` cloud post-exploitation / lateral / supply-chain patterns (D, F, L, N, O) and its SQLi→RCE
+  ladder (`INTO OUTFILE` / `xp_cmdshell`), the chaining skills' exploit-development hand-offs (re-pointed to
+  finding-gate), `pentest-research`'s exploit-framework source row, and `jsmax`'s exploitation phase. Each
+  omission is marked inline and hashed in `ADAPT_LOCK.json`.
+- `methodology_route(action='resolve')` keeps merging IMPORT + ADAPT; the shared entrypoint now routes the
+  work-order examples (GraphQL/BOLA/JWT/OAuth/SAML/ATO/MFA/JS-recon/chaining). The importer now records
+  `status: deferred` entries (verified + hashed, no served file).
+- Tests: `tests/test_adapt_import.py` extended to 292 checks (Domain-2 routing, deferred handling, chaining,
+  policy). One existing native assertion in `tests/test_native_skills.py` was updated (not weakened): the API
+  host now also offers the GraphQL / API-misconfig references *by name*, so the exact-match on its reference
+  list became a presence + names-only check.
+- Docs: `references/v2/ADAPT_SKILL_IMPORT.md`, `references/v2/SKILL_COVERAGE_MATRIX.md`.
+
+#### Upstream skill ADAPT batch 1 — web injection & input handling (2026-12-02)
+- The ADAPT-class entries in `references/v2/SKILL_IMPORT_MATRIX.csv` are adapted (not copied whole):
+  a source that mixes in-policy methodology with out-of-policy material, or one file covering many
+  vulnerability classes, is split. This batch covers the web injection / input-handling gap.
+- **8 adapted references** in `third_party/adapt/<repo>/<name>.md`, each attached to a native host skill:
+  - seven **dedicated per-vulnerability-class** slices carved from `upstream-claude-bug-bounty`
+    `web2-vuln-classes` @`82f4512`: XSS, SQL injection, SSTI, CSS injection, insecure deserialization
+    (hosts `web.input.injection-verification`), file upload and LFI / path traversal
+    (host `web.input.file-and-path-handling`);
+  - one whole-file umbrella, `pentest-skills` `vuln-hunting` @`0776970` (per-endpoint discovery), attached
+    to `web.input.injection-verification` and `bugbounty.input-validation.input-handling-review`.
+- Policy splitting keeps detection, root-cause, fingerprint/triage tables, where-to-test and read-only
+  verification; it removes weaponisation (RCE/gadget payloads, exfil payloads, LFI→RCE chains, exploit-tool
+  invocations, WAF-evasion tooling, credential-attack blocks, attacker-hosted pages) as marked
+  `[EngramSec omission ...]`. Each slice records a slice SHA-256; each omission records the removed text's
+  SHA-256. Hashes in `third_party/adapt/ADAPT_LOCK.json`.
+- A new `adapt:` namespace runs alongside the IMPORT batch's `upstream:` namespace; the IMPORT batch
+  (`third_party/skills/`), its manifest, lock and tests are untouched.
+- `adapt_skills.py` provides serving (`methodology_show(host, reference='adapt:<id>')`, untrusted banner +
+  provenance + slice + harness map; modified file refused), registry validation (in
+  `methodology_route(action='validate')`), and a resolver. `methodology_route(action='resolve', query=...)`
+  now merges IMPORT and ADAPT routing into one ranked answer (`adapt_skills.merge_resolved`). Host and
+  `skill_context` reference listings include the adapted refs. Native SKILL.md files are unchanged.
+- `scripts/import_adapt_skills.py` regenerates the files from pinned clones (slice + omission anchors are
+  exact and unique; any mismatch aborts); `--check` detects drift.
+- Tests: `tests/test_adapt_import.py` (12 areas incl. per-class routing, on-demand loading, chaining, policy).
+- Design: `references/v2/ADAPT_SKILL_IMPORT.md`.
+
 #### Upstream skill import batch 1 (2026-12-02)
 - The 17 IMPORT-class skills from `references/v2/SKILL_IMPORT_MATRIX.csv` were reviewed. **16 are imported** as
   third-party, on-demand references in `third_party/skills/<repo>/<skill>.md`, each attached to a native host skill.

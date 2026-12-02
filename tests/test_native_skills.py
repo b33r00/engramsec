@@ -258,9 +258,14 @@ def test_progressive_and_methodology():
                                        "source": "crawl"}], "sitemap_build")
         c = skills.skill_context("api-security")
         refs = {m["id"]: m["references"] for m in c["methodology"]}
+        api_refs = refs.get("bugbounty.api.api-security-review") or []
         check("API skill offers API references by name only (not content)",
-              "bugbounty.api.api-security-review" in refs and refs["bugbounty.api.api-security-review"]
-              == ["api-top10-map.md"])
+              # native reference plus the on-demand ADAPT refs attached to this host (GraphQL, API misconfig);
+              # all are short name/id strings (never inlined content), loaded only on demand.
+              "api-top10-map.md" in api_refs
+              and {"adapt:adapt.upstream-claude-bug-bounty.graphql-audit",
+                   "adapt:adapt.upstream-claude-bug-bounty.web2-api-misconfig"} <= set(api_refs)
+              and all(("\n" not in r and len(r) < 120) for r in api_refs), str(api_refs))
         check("no network/AD methodology for an API investigation",
               not any(i.startswith(("ctf.network", "ctf.active-directory")) for i in refs))
 

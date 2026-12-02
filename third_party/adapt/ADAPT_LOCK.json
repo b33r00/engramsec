@@ -1,0 +1,549 @@
+{
+  "batch": "adapt-batch-1",
+  "manifest_sha256": "e5b8aeda62334702a0fa6acf2ed606a1c058def40d68cd9e48109b277afa74bb",
+  "repositories": {
+    "pentest-skills": {
+      "commit": "0776970614c8f50533a87c1f18a8dd27e4e6da00",
+      "license_sha256": "b8796756b240e8242a6ec0a5c95ebf3363a5aa27d48025d5308cfd18aa100a9a",
+      "remote": "https://github.com/ahmdobeidat/pentest-skills"
+    },
+    "upstream-claude-bug-bounty": {
+      "commit": "82f4512ec432765297c36e6b3ef7dc3fe5a58be2",
+      "license_sha256": "18c501d1a0fe90220ffe5299a6a13f473be8d81814cf1feb8dda6377e2269c35",
+      "remote": "https://github.com/shuvonsec/claude-bug-bounty"
+    }
+  },
+  "skills": {
+    "adapt.pentest-skills.pentest-research": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "names an exploitation framework as a source",
+          "removed_chars": 96,
+          "removed_sha256": "04198f8d271f8750b37ea083ecb764cc50fe2e0206c77a325ae5cade869fd88d"
+        },
+        {
+          "id": "O2",
+          "reason": "routes output to the excluded exploit-development skill",
+          "removed_chars": 124,
+          "removed_sha256": "c041aa6e8282732cef5ce217087d26df6fe817fb8b4bc09afc1a91495537c049"
+        },
+        {
+          "id": "O3",
+          "reason": "routes control to the excluded exploit-development skill",
+          "removed_chars": 81,
+          "removed_sha256": "07e5f17b94f16971a9400756ee1f2c979771514ff1b2645833126923ee651cc0"
+        }
+      ],
+      "output": "pentest-skills/pentest-research.md",
+      "output_sha256": "3aba2f3f76afd3282211a9126b27fbd0aa1d40881275ee50bc42f5639631e9d5",
+      "source_path": "skills/pentest-research/SKILL.md",
+      "source_sha256": "b8b11d22c0aef06a20607937bfbc7b49c5a73960092ae6a5f22ed00edf03d626",
+      "status": "imported",
+      "unit": "file"
+    },
+    "adapt.pentest-skills.vuln-chaining": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "routes the composed chain to the excluded exploit-development skill for weaponisation",
+          "removed_chars": 2106,
+          "removed_sha256": "9d10cf9c4da1b477028f0bdb4a96dfa749e55580746fe28c8feaf9e07660dc79"
+        },
+        {
+          "id": "O2",
+          "reason": "references the excluded exploit-development skill",
+          "removed_chars": 77,
+          "removed_sha256": "b440efcc45dd3e51de9c0120c2877817fecaf558f4028362b11bdebbfafbdeac"
+        },
+        {
+          "id": "O3",
+          "reason": "handoff block routes to the excluded exploit-development / poc-building skills",
+          "removed_chars": 19,
+          "removed_sha256": "7e81a7c4b66726deb71e623cd23ec61a053dc731b192ec3e34ee5b72628476e9"
+        }
+      ],
+      "output": "pentest-skills/vuln-chaining.md",
+      "output_sha256": "930e31cc3bd26294ad1a113f1f27725670d07307c37466535765bce774413f11",
+      "source_path": "skills/vuln-chaining/SKILL.md",
+      "source_sha256": "436c4d087ca5ca9e0c17bbd6454e8d16620594476a2774f5eea050fceb2b1f59",
+      "status": "imported",
+      "unit": "file"
+    },
+    "adapt.pentest-skills.vuln-hunting": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "routes confirmed findings to the excluded exploit-development skill (weaponisation)",
+          "removed_chars": 432,
+          "removed_sha256": "cc1dfc9936a043eca9e9600e781a605f295625401c727494e174b00cf1483212"
+        },
+        {
+          "id": "O2",
+          "reason": "handoff routes to the excluded exploit-development and vuln-chaining skills",
+          "removed_chars": 1077,
+          "removed_sha256": "a8a3afcdc40cf25f4de2c63790a49de4784e6a97da70c274096c3f04023ceca2"
+        }
+      ],
+      "output": "pentest-skills/vuln-hunting.md",
+      "output_sha256": "e8a29be18e65710f0428d30c569c78053457e086672578f3c48c2583af5a5634",
+      "source_path": "skills/vuln-hunting/SKILL.md",
+      "source_sha256": "9857eee2281b9a9943ed460bb9cb6ce7782f60677dad3d792a72f0f476f90655",
+      "status": "imported",
+      "unit": "file"
+    },
+    "adapt.upstream-claude-bug-bounty.bug-chaining": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "cloud post-exploitation procedure (metadata credential theft, cloud storage access, internal service pivot) \u2014 out of policy",
+          "removed_chars": 1153,
+          "removed_sha256": "f5891a4c2782b58be071aa74c5577f02fd5a74c14aa87687b3efaaef182cae2e"
+        },
+        {
+          "id": "O2",
+          "reason": "terminates in plugin-install RCE (exploitation) \u2014 out of policy",
+          "removed_chars": 634,
+          "removed_sha256": "c8b2b9413588d6e9d7d6d4c80a8c21c36153c3c545d27fff0b6d48936cebeffd"
+        },
+        {
+          "id": "O3",
+          "reason": "credential collection (reads local cloud credential files) + cloud post-exploitation \u2014 out of policy",
+          "removed_chars": 480,
+          "removed_sha256": "293cdf0d93ecb2d689e231937c2b5bba2993a96be949d8a1797d060e3be81460"
+        },
+        {
+          "id": "O4",
+          "reason": "lateral movement and supply-chain build-agent RCE with credential exfiltration (Patterns N and O) \u2014 out of policy",
+          "removed_chars": 1055,
+          "removed_sha256": "d960d7c49f7dcddaa0df5cbd65e33749f2d52e3002495192253c59599917a997"
+        },
+        {
+          "id": "O5",
+          "reason": "SQLi-to-RCE weaponisation ladder (file-write web shell, OS command execution) \u2014 out of policy",
+          "removed_chars": 115,
+          "removed_sha256": "f5ccbd36420de19241f4d297d84982ad53e0103b35bf2242da356b343cf51a4e"
+        },
+        {
+          "id": "O6",
+          "reason": "offline signing-key cracking (credential attack) \u2014 out of policy",
+          "removed_chars": 140,
+          "removed_sha256": "0ee196bb0c194a4da37e82e361649be8cbc99778a409d657c9fb83e70ace1a75"
+        }
+      ],
+      "output": "upstream-claude-bug-bounty/bug-chaining.md",
+      "output_sha256": "b6efbed8b2c5eb5fd75ee9631f77e6fcf77ee4791bf8509e630f96f35a9c19ff",
+      "source_path": "skills/bug-chaining/SKILL.md",
+      "source_sha256": "90196f27189b2a1a400b45b5502f30f966981f259b01ba22fdab8da1fc7cb1dc",
+      "status": "imported",
+      "unit": "file"
+    },
+    "adapt.upstream-claude-bug-bounty.client-reverse": {
+      "source_path": "skills/client-reverse/SKILL.md",
+      "source_sha256": "893a3f3c8bf3a4b96c2ed8f914e6cdf44e37c982fbc03ad237e1fa310c74c856",
+      "status": "deferred",
+      "unit": "file"
+    },
+    "adapt.upstream-claude-bug-bounty.graphql-audit": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "autonomous multi-phase sweep driver bundled in the upstream harness (not available; EngramSec runs its own scoped tools)",
+          "removed_chars": 1112,
+          "removed_sha256": "3a53daf5b55d89ff52df49c027e6ec018671f903a2293e71fead6a598207bfa0"
+        },
+        {
+          "id": "O2",
+          "reason": "OTP brute-force / password-reset bombing via batching (credential attack / DoS) with a runnable payload",
+          "removed_chars": 705,
+          "removed_sha256": "54f6db1437c4f4982b5fcca5c61e5c8bccca299cf4fe7d9ee7b3131657427f60"
+        },
+        {
+          "id": "O3",
+          "reason": "resource-exhaustion (DoS) payload generator",
+          "removed_chars": 532,
+          "removed_sha256": "d83f24d2f6184b72c671db05244250c633ac1db904d2b4b3581647dc26698270"
+        },
+        {
+          "id": "O4",
+          "reason": "WAF-evasion techniques \u2014 EngramSec never evades a WAF",
+          "removed_chars": 690,
+          "removed_sha256": "872b9e64e4d29cd1a6ed632e767907c263b068c61aeb6a28fe282dc668010879"
+        },
+        {
+          "id": "O5",
+          "reason": "references the omitted autonomous sweep driver",
+          "removed_chars": 59,
+          "removed_sha256": "2782523b0af3891093d91ebbbd9c3a9d23c7a582b05cca13d8894d4907149ced"
+        },
+        {
+          "id": "O6",
+          "reason": "tools-reference row for the omitted autonomous sweep driver",
+          "removed_chars": 65,
+          "removed_sha256": "7bbf8b4d853250f64d8e2aab053562842e4759b37a218109192c9f9b0f1e83bf"
+        }
+      ],
+      "output": "upstream-claude-bug-bounty/graphql-audit.md",
+      "output_sha256": "2c6084c5a230acf7bb019fd451da7e334210ae3ac313dfad50b2dd09924541f0",
+      "source_path": "skills/graphql-audit/SKILL.md",
+      "source_sha256": "4b018b56be397c8c45ac14eb9272bc694c58b310f206e1e7baadde4ba24a6eab",
+      "status": "imported",
+      "unit": "file"
+    },
+    "adapt.upstream-claude-bug-bounty.jsmax": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "exploitation phase (uses discovered cloud keys / forges JWTs via a shell helper) and a non-imported exploitation reference \u2014 out of policy",
+          "removed_chars": 731,
+          "removed_sha256": "305454b5e97582bf79787a211079cca461fbeafb58274d1098bb55ad9f7e8087"
+        }
+      ],
+      "output": "upstream-claude-bug-bounty/jsmax.md",
+      "output_sha256": "2b1bcbc56b6a7796d68b46a776b74d935cfa41737af8bb7fa42d828e09473a05",
+      "source_path": "skills/jsmax/SKILL.md",
+      "source_sha256": "fa8a3c3d417a093184332b21357117f1c0585d505b114d47dd3b1d641ebbb554",
+      "status": "imported",
+      "unit": "file"
+    },
+    "adapt.upstream-claude-bug-bounty.web2-api-misconfig": {
+      "omissions": [],
+      "output": "upstream-claude-bug-bounty/web2-api-misconfig.md",
+      "output_sha256": "a919d686c93503a65eba3ef0d1116dc2c9f7acd832084aa0f1d923ce18ef3599",
+      "slice": {
+        "end": "## 13. ATO \u2014 ACCOUNT TAKEOVER TAXONOMY",
+        "end_exclusive": true,
+        "slice_sha256": "46e29bbd2f517c881d488819a65fd99b588423a21873f89423b63123ab458004",
+        "start": "## 12. API SECURITY MISCONFIGURATION"
+      },
+      "source_path": "skills/web2-vuln-classes/SKILL.md",
+      "source_sha256": "f7656cabdab62105a63cdc376a2673af94ea4442d7d264bd5e06adfc76386487",
+      "status": "imported",
+      "unit": "slice"
+    },
+    "adapt.upstream-claude-bug-bounty.web2-ato": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "brute-forces a short/numeric reset token (credential attack) \u2014 EngramSec never brute forces",
+          "removed_chars": 187,
+          "removed_sha256": "795e2cb80e90e3b1e7a1c888e609cdfa2f82127429352df3a7a1063e0948d68b"
+        }
+      ],
+      "output": "upstream-claude-bug-bounty/web2-ato.md",
+      "output_sha256": "d5287bda30146419200110c8db54767071ff7fee358e8a6cfd0ceb11b0b97de4",
+      "slice": {
+        "end": "## 14. SSTI \u2014 SERVER-SIDE TEMPLATE INJECTION",
+        "end_exclusive": true,
+        "slice_sha256": "2af32f921abfab02bb1ebe2747bd68c649278cde64d9af6886fda51d4581c755",
+        "start": "## 13. ATO \u2014 ACCOUNT TAKEOVER TAXONOMY"
+      },
+      "source_path": "skills/web2-vuln-classes/SKILL.md",
+      "source_sha256": "f7656cabdab62105a63cdc376a2673af94ea4442d7d264bd5e06adfc76386487",
+      "status": "imported",
+      "unit": "slice"
+    },
+    "adapt.upstream-claude-bug-bounty.web2-broken-auth": {
+      "omissions": [],
+      "output": "upstream-claude-bug-bounty/web2-broken-auth.md",
+      "output_sha256": "422e5ade7dbfde4ce7fe21584c215ebacf1c8036afae472999d6a109a8dab476",
+      "slice": {
+        "end": "## 3. XSS \u2014 CROSS-SITE SCRIPTING",
+        "end_exclusive": true,
+        "slice_sha256": "ffaf28056d82ac9efa7b1077aa384ca52ac14493ecb39985c7069e4ee62e8676",
+        "start": "## 2. BROKEN AUTH / ACCESS CONTROL  \ud83d\udd10"
+      },
+      "source_path": "skills/web2-vuln-classes/SKILL.md",
+      "source_sha256": "f7656cabdab62105a63cdc376a2673af94ea4442d7d264bd5e06adfc76386487",
+      "status": "imported",
+      "unit": "slice"
+    },
+    "adapt.upstream-claude-bug-bounty.web2-css-injection": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "live char-by-char token-exfiltration stylesheet (data exfiltration payload)",
+          "removed_chars": 311,
+          "removed_sha256": "6caa1d51a334b0201b670a780c95be08f0e644faf1080beb02c4b5c62da43cea"
+        },
+        {
+          "id": "O2",
+          "reason": "attacker-hosted clickjacking exploitation page (exploitation / external infra)",
+          "removed_chars": 860,
+          "removed_sha256": "b40278af507e5876047ed062861c885e344fa4c65865ece3cd0f64170b563d86"
+        },
+        {
+          "id": "O3",
+          "reason": "attacker-controlled-stylesheet phishing and font-oracle exfiltration payloads",
+          "removed_chars": 828,
+          "removed_sha256": "e2b7746d4486e006a0158c96935c473d9aa19ced0f184f0cba2a25342dd7c9f6"
+        }
+      ],
+      "output": "upstream-claude-bug-bounty/web2-css-injection.md",
+      "output_sha256": "b020c9e4944a3931137c2a4f15d7d43f468aaeb6ceaa7d751e1771a8d7663ed7",
+      "slice": {
+        "end": "## 23. LFI / FILE INCLUSION -> RCE  \ud83d\udcc2",
+        "end_exclusive": true,
+        "slice_sha256": "b937ce90fca4282e275a9cf1c44d0abcbdaa27d74b213ea5266dea7d0e0fb04c",
+        "start": "## 22. CSS INJECTION"
+      },
+      "source_path": "skills/web2-vuln-classes/SKILL.md",
+      "source_sha256": "f7656cabdab62105a63cdc376a2673af94ea4442d7d264bd5e06adfc76386487",
+      "status": "imported",
+      "unit": "slice"
+    },
+    "adapt.upstream-claude-bug-bounty.web2-deserialization": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "gadget-chain weaponisation (PHP/Java/Python/Node gadget generators, magic-method bypasses, signing-key forgery) \u2014 exploitation / payload library",
+          "removed_chars": 5316,
+          "removed_sha256": "50851851285fb802bc7ee494524fd9a88a30c745dd9fedac32fe4be9e7b4b7cb"
+        },
+        {
+          "id": "O2",
+          "reason": "checklist bullets that cross into weaponisation (phpggc/ysoserial POP chains, node-serialize IIFE, phar polyglot upload) \u2014 exploitation",
+          "removed_chars": 796,
+          "removed_sha256": "9605cfde0d66b8396e1dfcb343b99c9857e3043759d9eb2c6dda6fbd3023c021"
+        }
+      ],
+      "output": "upstream-claude-bug-bounty/web2-deserialization.md",
+      "output_sha256": "7401acbdc7fd1e05f8bb7795c9f30b5408b71773d8934ffb2e865f1a341ebe3e",
+      "slice": {
+        "end": "## 25. DEPENDENCY CONFUSION / SUPPLY CHAIN  \ud83d\udce6",
+        "end_exclusive": true,
+        "slice_sha256": "4cab5592a8ecf03e4e62e91c35295d34c93186906c706b12d67e17d091800278",
+        "start": "## 24. INSECURE DESERIALIZATION  \ud83e\uddec"
+      },
+      "source_path": "skills/web2-vuln-classes/SKILL.md",
+      "source_sha256": "f7656cabdab62105a63cdc376a2673af94ea4442d7d264bd5e06adfc76386487",
+      "status": "imported",
+      "unit": "slice"
+    },
+    "adapt.upstream-claude-bug-bounty.web2-file-upload": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "weaponised SVG script payload (exploitation)",
+          "removed_chars": 147,
+          "removed_sha256": "42a8b0c18ad046a3306fa6060f37f85a72075ad41129ae8aa6646a5a9af62cd5"
+        },
+        {
+          "id": "O2",
+          "reason": "WAF-evasion helper script and evasion payloads \u2014 out of policy",
+          "removed_chars": 500,
+          "removed_sha256": "26a2762d3d7b23e73722783b0cfe4a8d9643b1f2e581898021c5f73b96a75943"
+        },
+        {
+          "id": "O3",
+          "reason": "raw WAF-bypass multipart request + WAF-ruleset-evasion table \u2014 out of policy",
+          "removed_chars": 1123,
+          "removed_sha256": "57bfbf90deb086205a97f3d7190ef10dcbc7ca0647d7bab02508d393111bff62"
+        }
+      ],
+      "output": "upstream-claude-bug-bounty/web2-file-upload.md",
+      "output_sha256": "7d4b76da4c44a4d033faf537c7f27dea5676008e1bdeba63f96b7dbce2f6a392",
+      "slice": {
+        "end": "## 10. GRAPHQL-SPECIFIC",
+        "end_exclusive": true,
+        "slice_sha256": "cca2a4f339a7d70784efe5f28567455c3f26be90d4b38e292b336e68affe0c39",
+        "start": "## 9. FILE UPLOAD"
+      },
+      "source_path": "skills/web2-vuln-classes/SKILL.md",
+      "source_sha256": "f7656cabdab62105a63cdc376a2673af94ea4442d7d264bd5e06adfc76386487",
+      "status": "imported",
+      "unit": "slice"
+    },
+    "adapt.upstream-claude-bug-bounty.web2-idor-bola": {
+      "omissions": [],
+      "output": "upstream-claude-bug-bounty/web2-idor-bola.md",
+      "output_sha256": "2d7220009167617cbd8de5b4a84183b797f31ebd26f8f0fb9df65a617fb60a35",
+      "slice": {
+        "end": "## 2. BROKEN AUTH / ACCESS CONTROL  \ud83d\udd10",
+        "end_exclusive": true,
+        "slice_sha256": "286147a1c8ca3fadeb3647e839933f3ed07cddd11e2b3bd607b78acfebffbd13",
+        "start": "## 1. IDOR \u2014 INSECURE DIRECT OBJECT REFERENCE  \ud83d\udd10"
+      },
+      "source_path": "skills/web2-vuln-classes/SKILL.md",
+      "source_sha256": "f7656cabdab62105a63cdc376a2673af94ea4442d7d264bd5e06adfc76386487",
+      "status": "imported",
+      "unit": "slice"
+    },
+    "adapt.upstream-claude-bug-bounty.web2-lfi-path-traversal": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "LFI-to-RCE weaponisation (php filter-chain RCE, log poisoning, .user.ini/.htaccess shells, data://expect:// webshells, session inclusion, /proc/self/environ injection) \u2014 exploitation / payload library",
+          "removed_chars": 4375,
+          "removed_sha256": "2fec408c6c033294cad84e9b09ebbae536dba7cb1378960c144ed3ee7607fb64"
+        }
+      ],
+      "output": "upstream-claude-bug-bounty/web2-lfi-path-traversal.md",
+      "output_sha256": "c0a7e0f61e29071d5afc2c8644f488d098b299f9fc371450284e6960504511c0",
+      "slice": {
+        "end": "## 24. INSECURE DESERIALIZATION  \ud83e\uddec",
+        "end_exclusive": true,
+        "slice_sha256": "d8d3e20fe728c4ae17b66e5c2a68c005036ed16cc48751252b1fc5b90265fd88",
+        "start": "## 23. LFI / FILE INCLUSION -> RCE  \ud83d\udcc2"
+      },
+      "source_path": "skills/web2-vuln-classes/SKILL.md",
+      "source_sha256": "f7656cabdab62105a63cdc376a2673af94ea4442d7d264bd5e06adfc76386487",
+      "status": "imported",
+      "unit": "slice"
+    },
+    "adapt.upstream-claude-bug-bounty.web2-mfa-bypass": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "brute-forces the OTP code space (credential attack) \u2014 out of policy",
+          "removed_chars": 348,
+          "removed_sha256": "e16c1fbf0291dddb6b3367cb1507773f4d0aff794ecad890c6cc6fd617c308c9"
+        },
+        {
+          "id": "O2",
+          "reason": "runnable async race/brute PoC script \u2014 exploitation",
+          "removed_chars": 572,
+          "removed_sha256": "376a98d9b96c0096813eb1f9222d4bde27e18d585d3f09168ad83e1c8da604c1"
+        }
+      ],
+      "output": "upstream-claude-bug-bounty/web2-mfa-bypass.md",
+      "output_sha256": "d35b8f974b332ec8a7f56280121727ef666351cdd382b8b2ed4db2d4eddb127d",
+      "slice": {
+        "end": "## 20. SAML / SSO ATTACKS",
+        "end_exclusive": true,
+        "slice_sha256": "fdfc9c4ad34fc330ec0e90034c6ad41c25a95ab74d347132e814be8527eecb93",
+        "start": "## 19. MFA / 2FA BYPASS"
+      },
+      "source_path": "skills/web2-vuln-classes/SKILL.md",
+      "source_sha256": "f7656cabdab62105a63cdc376a2673af94ea4442d7d264bd5e06adfc76386487",
+      "status": "imported",
+      "unit": "slice"
+    },
+    "adapt.upstream-claude-bug-bounty.web2-oauth-oidc": {
+      "omissions": [],
+      "output": "upstream-claude-bug-bounty/web2-oauth-oidc.md",
+      "output_sha256": "f71634153d10681b4a438bafe7317cce26d9a0801362181ca566539d25032f80",
+      "slice": {
+        "end": "## 9. FILE UPLOAD",
+        "end_exclusive": true,
+        "slice_sha256": "1228d7e9e53fceb1e6390c56eec0221106e680c3980c73297c52108a54456d87",
+        "start": "## 8. OAUTH / OIDC BUGS"
+      },
+      "source_path": "skills/web2-vuln-classes/SKILL.md",
+      "source_sha256": "f7656cabdab62105a63cdc376a2673af94ea4442d7d264bd5e06adfc76386487",
+      "status": "imported",
+      "unit": "slice"
+    },
+    "adapt.upstream-claude-bug-bounty.web2-recon": {
+      "source_path": "skills/web2-recon/SKILL.md",
+      "source_sha256": "bc4d3283d87b6b48a737403bdf37412c9fdbb634f030e23cf1e2496f0095b350",
+      "status": "deferred",
+      "unit": "file"
+    },
+    "adapt.upstream-claude-bug-bounty.web2-saml-sso": {
+      "omissions": [],
+      "output": "upstream-claude-bug-bounty/web2-saml-sso.md",
+      "output_sha256": "cbffc25d46790c0537806ea97198e18c8978d47255f998f59eb90d16d3749891",
+      "slice": {
+        "end": "## 21. ERROR DISCLOSURE / DEBUG ENDPOINTS",
+        "end_exclusive": true,
+        "slice_sha256": "ef063a063d65e98d340d16ef079227864830c0638d42be0a7ac316efde5ad09d",
+        "start": "## 20. SAML / SSO ATTACKS"
+      },
+      "source_path": "skills/web2-vuln-classes/SKILL.md",
+      "source_sha256": "f7656cabdab62105a63cdc376a2673af94ea4442d7d264bd5e06adfc76386487",
+      "status": "imported",
+      "unit": "slice"
+    },
+    "adapt.upstream-claude-bug-bounty.web2-sqli": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "automated SQLi exploitation tooling \u2014 EngramSec does read-only manual verification only",
+          "removed_chars": 97,
+          "removed_sha256": "30bfe499a5cc596b324df786539acd41947cc7516e31e8cf2d93887f6dcb96fb"
+        },
+        {
+          "id": "O2",
+          "reason": "WAF-evasion tooling and payload mutation \u2014 out of policy",
+          "removed_chars": 395,
+          "removed_sha256": "800a4a9439e5cf3a742f6c2945a26b51301736f6f530eeae54c321baaaaf6f2c"
+        }
+      ],
+      "output": "upstream-claude-bug-bounty/web2-sqli.md",
+      "output_sha256": "53105cc7811b5de96cedb02eec9d6fbbe4206d4c839b2f541f20273c6987164b",
+      "slice": {
+        "end": "## 8. OAUTH / OIDC BUGS",
+        "end_exclusive": true,
+        "slice_sha256": "a520c810e573e26c34d2ccf25b4c2f51a60a5260543293cb4a0e4eb44b4321f0",
+        "start": "## 7. SQL INJECTION"
+      },
+      "source_path": "skills/web2-vuln-classes/SKILL.md",
+      "source_sha256": "f7656cabdab62105a63cdc376a2673af94ea4442d7d264bd5e06adfc76386487",
+      "status": "imported",
+      "unit": "slice"
+    },
+    "adapt.upstream-claude-bug-bounty.web2-ssti": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "direct RCE payloads (Jinja2/Twig/ERB command execution) \u2014 exploitation / payload library",
+          "removed_chars": 287,
+          "removed_sha256": "11b0382b0fcc7bc52deed70af778cf110a04e797a73d184a0551c5eacbc7af42"
+        }
+      ],
+      "output": "upstream-claude-bug-bounty/web2-ssti.md",
+      "output_sha256": "d77bde5ec37d5fdedb07c1136390f5f462d06e356f0381213ba6545d490a248b",
+      "slice": {
+        "end": "## 15. SUBDOMAIN TAKEOVER",
+        "end_exclusive": true,
+        "slice_sha256": "ab492c5d996fb28a4bf8a500cdeb3027b05450cf8b4373ddd6156b9888a7b5e1",
+        "start": "## 14. SSTI \u2014 SERVER-SIDE TEMPLATE INJECTION"
+      },
+      "source_path": "skills/web2-vuln-classes/SKILL.md",
+      "source_sha256": "f7656cabdab62105a63cdc376a2673af94ea4442d7d264bd5e06adfc76386487",
+      "status": "imported",
+      "unit": "slice"
+    },
+    "adapt.upstream-claude-bug-bounty.web2-xss": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "weaponised cookie-exfil payload (exploitation); EngramSec confirms XSS with a benign, non-exfil marker under finding-gate",
+          "removed_chars": 204,
+          "removed_sha256": "d1916e0f3b4b21e338c212929fddc96ad9328bc90a8047f45ba1d056e229a91b"
+        },
+        {
+          "id": "O2",
+          "reason": "CSP-bypass / mXSS payload library (payload library, WAF/CSP evasion)",
+          "removed_chars": 319,
+          "removed_sha256": "3286aacd349bb42b2199570e1670832a81b881248751237364bc88de04233709"
+        },
+        {
+          "id": "O3",
+          "reason": "WAF-evasion helper script and evasion payloads \u2014 out of policy",
+          "removed_chars": 378,
+          "removed_sha256": "7e7555e896194750d1b57201d840c753c6135d34f7ff2e58bd3c0e08c4dd230b"
+        },
+        {
+          "id": "O4",
+          "reason": "attacker-hosted exploitation page with cookie-exfil payload (exploitation / external infra)",
+          "removed_chars": 407,
+          "removed_sha256": "34af40e24dc97d01e3be32bc81abe3636a463b0c3183378228e82f274fed3612"
+        }
+      ],
+      "output": "upstream-claude-bug-bounty/web2-xss.md",
+      "output_sha256": "7d26f66292f4c8742ceb092dd1bc3aa1d1c7257a10c83bc80007b3a7fb3b5f79",
+      "slice": {
+        "end": "## 4. SSRF \u2014 SERVER-SIDE REQUEST FORGERY",
+        "end_exclusive": true,
+        "slice_sha256": "6c0e62d271392febe27f818dffe70b15caab379c1c503c8be182e48787a1f26d",
+        "start": "## 3. XSS \u2014 CROSS-SITE SCRIPTING"
+      },
+      "source_path": "skills/web2-vuln-classes/SKILL.md",
+      "source_sha256": "f7656cabdab62105a63cdc376a2673af94ea4442d7d264bd5e06adfc76386487",
+      "status": "imported",
+      "unit": "slice"
+    }
+  }
+}

@@ -1102,7 +1102,11 @@ def methodology_route(action: str = "capabilities", skill_id: Optional[str] = No
     import methodology_v2 as mv2
     if action == "resolve":
         import upstream_skills
-        return upstream_skills.resolve(query or "", mode=configmod.get_config().mode, engagement=engagement)
+        import adapt_skills
+        mode = configmod.get_config().mode
+        up = upstream_skills.resolve(query or "", mode=mode, engagement=engagement)
+        ad = adapt_skills.resolve(query or "", mode=mode, engagement=engagement)
+        return adapt_skills.merge_resolved(up, ad, query=query or "", mode=mode)
     if action == "patterns":
         return mv2.pattern_search(query, skill_id=skill_id)
     if action == "capabilities":
@@ -1114,7 +1118,9 @@ def methodology_route(action: str = "capabilities", skill_id: Optional[str] = No
     if action == "validate":
         v = methmod.validate_all()
         import upstream_skills
-        reg = mv2.validate_registries() + mv2.validate_patterns() + upstream_skills.validate()
+        import adapt_skills
+        reg = (mv2.validate_registries() + mv2.validate_patterns()
+               + upstream_skills.validate() + adapt_skills.validate())
         return {"status": "ok", "ok": v["ok"] and not reg, "errors": v["errors"], "registry_issues": reg,
                 "issues": {k: i for k, i in v["skills"].items() if i}}
     return {"status": "error", "message": "action capabilities | workflow(skill_id) | "

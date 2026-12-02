@@ -667,13 +667,23 @@ def methodology_show(item_id: str, section: Optional[str] = None, reference: Opt
     refs_dir = Path(sk["path"]).parent / "references"
     refs = sorted(p.name for p in refs_dir.glob("*.md")) if refs_dir.exists() else []
     import upstream_skills
+    import adapt_skills
     upstream = upstream_skills.refs_for_host(item_id)
+    adapt = adapt_skills.refs_for_host(item_id)
     if reference and reference.startswith(upstream_skills.PREFIX):
         try:
             out = upstream_skills.read(item_id, reference, offset=max(0, int(offset)),
                                        limit=max(1, min(int(limit), MAX_REF_READ)))
         except upstream_skills.UpstreamError as e:
-            return {"status": "error", "message": str(e), "available": upstream}
+            return {"status": "error", "message": str(e), "available": upstream + adapt}
+        _meter("reference", len(out["text"]), f"{item_id}/{reference}", engagement)
+        return out
+    if reference and reference.startswith(adapt_skills.PREFIX):
+        try:
+            out = adapt_skills.read(item_id, reference, offset=max(0, int(offset)),
+                                    limit=max(1, min(int(limit), MAX_REF_READ)))
+        except adapt_skills.AdaptError as e:
+            return {"status": "error", "message": str(e), "available": upstream + adapt}
         _meter("reference", len(out["text"]), f"{item_id}/{reference}", engagement)
         return out
     if reference:
@@ -704,7 +714,7 @@ def methodology_show(item_id: str, section: Optional[str] = None, reference: Opt
             shown["_routing_metadata"] = ("evaluated server-side (" + ", ".join(hidden) + "); "
                                           "methodology_route(action='workflow', skill_id=...) for the DAG state")
     return {"status": "ok", "type": "skill", "id": item_id, "meta": shown,
-            "body": sk["body"], "bytes": sk["bytes"], "references": refs + upstream,
+            "body": sk["body"], "bytes": sk["bytes"], "references": refs + upstream + adapt,
             "current_status": (load_status(engagement).get(item_id) or {}).get("status", "not_started")}
 
 
