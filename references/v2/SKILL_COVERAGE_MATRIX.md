@@ -190,3 +190,48 @@ Deferred (documented): `web2-recon` (duplication + active-scan/extraction pipeli
 (anti-bot/WAF evasion). Still GAP after Domain 2: NoSQL injection, standalone XXE, WebSocket/gRPC, and
 client-side trust-boundary analysis — need an independently authored native skill. Remaining ADAPT domains
 (AD, and the new-domain skills) are later batches.
+
+## ADAPT batch Domain 3 integration (2026-12-02) — Active Directory
+
+Three `adapt:` references from `claude-active-directory`@444b2a0 (see `ADAPT_SKILL_IMPORT.md`), on the native
+ctf-mode AD hosts (distinct from the four batch-1 `upstream:` AD skills):
+
+| Area | adapt reference | Host |
+|---|---|---|
+| AD reconnaissance (DNS/trust/LDAP/SMB, delegation & ACL identification, GPO, service accounts) | `adapt:adapt.claude-active-directory.ad-recon` | ctf.active-directory.ad-read-only-enumeration |
+| AD engagement workflow (ROE/evidence/validation/reporting) | `adapt:adapt.claude-active-directory.ad-pentest` | ad.engagement.ad-methodology |
+| AD CS / PKI configuration assessment (ESC1–ESC11) | `adapt:adapt.claude-active-directory.ad-cs-pki` | ad.adcs.pki-assessment |
+
+Policy: config-assessment / read-only enumeration kept; offensive execution (Kerberoast/AS-REP cracking,
+spraying, coercion/relay, lateral movement, ticket/credential abuse, post-exploitation) removed as marked
+omissions and flagged by `policy_gates.yaml`. No GAP introduced — the excluded items are policy exclusions, not
+missing coverage. Remaining ADAPT domain: the new-domain set (cicd/mcp/agentic/llm/mobile/web3/meme) + schemas/
+templates/evals — a later batch.
+
+## ADAPT batch Domain 4 integration (2026-12-02) — new domains + resources
+
+Seven `adapt:` references from `claude-bug-bounty`@82f4512 on six new EngramSec-authored schema-v2 hosts (modes
+ctf + bugbounty). This closes the four **GAP** rows of "Other domains" above at the *methodology* level (knowledge
++ routing + on-demand loading); EngramSec still has no dedicated tooling for these domains (static review of
+operator-supplied material plus the existing HTTP / evidence / finding tools).
+
+| Area | adapt reference | Host | Status now |
+|---|---|---|---|
+| CI/CD pipelines (workflow injection, pull_request_target, runners, OIDC trust, token scope, unpinned actions, dependency confusion identification) | `adapt:adapt.upstream-claude-bug-bounty.cicd-security` | supplychain.cicd.pipeline-review | PARTIAL — GitHub Actions-centric; GitLab/Jenkins/CircleCI named only |
+| MCP servers / agent-tool integrations (tool poisoning, unscoped tools, approval gates, result-channel leaks/injection, rug-pull, token passthrough, transport) | `adapt:adapt.upstream-claude-bug-bounty.mcp-server-audit` | ai.mcp.mcp-server-review | COVERED (methodology) |
+| Agentic applications (tool-call hijack, cross-session memory, confused deputy, agent-to-agent IDOR, excessive agency, privilege) | `adapt:adapt.upstream-claude-bug-bounty.agentic-app-audit` | ai.agentic.agentic-app-review | COVERED (methodology) |
+| LLM applications (direct/indirect prompt injection, system-prompt disclosure, data exfil canaries, insecure output, excessive agency; OWASP-LLM/ASI mapping) | `adapt:adapt.upstream-claude-bug-bounty.llm-redteam` | ai.llm.llm-application-review | PARTIAL — no payload corpus (by policy); RAG-specific retrieval controls thin in source |
+| Mobile (traffic-first API testing, static sweep, manifest/deeplink/intent, WebView JS bridge) | `adapt:adapt.upstream-claude-bug-bounty.mobile-pentest` | mobile.app.mobile-app-review | PARTIAL — **Android only**; iOS has no procedure in the source; local storage / keychain / IPC beyond intents not covered |
+| Web3 / smart contracts (10 DeFi classes: accounting, access control, incomplete path, boundaries, oracle, ERC4626, reentrancy, flash loan, signature replay, proxy) | `adapt:adapt.upstream-claude-bug-bounty.web3-audit` | web3.contract.smart-contract-review | COVERED (EVM/Solidity, methodology); Rust/Solana contracts only via token checks |
+| Tokens / meme coins (mint, honeypot, fees, LP, bonding curve, Solana authorities, Token-2022, fake renounce) | `adapt:adapt.upstream-claude-bug-bounty.meme-coin-audit` | web3.contract.smart-contract-review | COVERED (methodology); on-chain reads only, no transactions |
+
+Resources (structure only, nothing copied): `pentest-skills` `schemas/` (mapped onto the finding store, scope file
+and inventories) and `templates/` (mapped onto `platforms` report forms and kickoff/ROE skills);
+`webapp-testing-checklist` `evals/` (12 guardrail cases re-expressed as deterministic tests). See
+`ADAPT_RESOURCE_MAPPINGS.md`.
+
+Deferred: `web-pentest-sample` (audit allows the concept only — already adopted natively; text drives rejected
+scripts). Still GAP after Domain 4: iOS mobile procedure, mobile local-storage/keychain review, non-GitHub CI
+systems in depth, RAG retrieval-layer controls, and any domain *tooling* (secret scanning of local repos remains
+`secrets.scan: planned`). With Domain 4 every ADAPT-classified row of `SKILL_IMPORT_MATRIX.csv` has a recorded
+disposition.

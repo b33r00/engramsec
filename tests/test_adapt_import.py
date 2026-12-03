@@ -36,7 +36,8 @@ TP = REPO / "third_party" / "adapt"
 # exploitation / weaponisation markers that MUST NOT survive adaptation
 BANNED = re.compile(r"(?i)\b(sqlmap|hydra|medusa|msfconsole|metasploit|crackmapexec|kerbrute|hashcat|"
                     r"john the|ysoserial\.jar|marshalsec|flask-unsign|php_filter_chain_generator|"
-                    r"waf_encoder|multipart_mutator)\b")
+                    r"waf_encoder|multipart_mutator|netexec|rubeus|impacket|ntlmrelayx|mitm6|"
+                    r"secretsdump|mimikatz)\b")
 PLATFORM = re.compile(r"(?i)hackthebox|HTB\{|tryhackme")
 P = "adapt:adapt."
 
@@ -101,6 +102,47 @@ ROUTES = [
     ("can we chain these bugs into something bigger", "bug-chaining"),
 ]
 
+# Domain 4 — new domains (EngramSec-authored hosts, both modes)
+DOMAIN4_HOSTS = ["ai.llm.llm-application-review", "ai.agentic.agentic-app-review", "ai.mcp.mcp-server-review",
+                 "supplychain.cicd.pipeline-review", "mobile.app.mobile-app-review",
+                 "web3.contract.smart-contract-review"]
+DOMAIN4 = {"cicd-security": "supplychain.cicd.pipeline-review", "mcp-server-audit": "ai.mcp.mcp-server-review",
+           "agentic-app-audit": "ai.agentic.agentic-app-review", "llm-redteam": "ai.llm.llm-application-review",
+           "mobile-pentest": "mobile.app.mobile-app-review", "web3-audit": "web3.contract.smart-contract-review",
+           "meme-coin-audit": "web3.contract.smart-contract-review"}
+D4_ROUTES = [
+    ("Review the CI/CD pipeline of this repository", "cicd-security"),
+    ("check GitHub Actions workflow injection via pull_request_target", "cicd-security"),
+    ("is the self-hosted runner reachable from forks", "cicd-security"),
+    ("Audit an MCP server for tool poisoning", "mcp-server-audit"),
+    ("review the mcpServers config and token passthrough", "mcp-server-audit"),
+    ("Assess a deployed AI agent with tool access for memory poisoning", "agentic-app-audit"),
+    ("test the multi-agent assistant for agent-to-agent isolation", "agentic-app-audit"),
+    ("test the chatbot for prompt injection", "llm-redteam"),
+    ("check the RAG feature for indirect prompt injection and system prompt leak", "llm-redteam"),
+    ("Assess the Android app and its deeplink handling", "mobile-pentest"),
+    ("decompile the APK and review the WebView bridge", "mobile-pentest"),
+    ("Smart contract audit for reentrancy and oracle manipulation", "web3-audit"),
+    ("review the Solidity contract for signature replay", "web3-audit"),
+    ("Is this meme coin a rug pull or honeypot token", "meme-coin-audit"),
+    ("check the SPL token mint authority and freeze authority", "meme-coin-audit"),
+]
+
+# Domain 3 — Active Directory (native AD hosts are ctf-mode)
+AD_ROUTES = [
+    ("Enumerate an authorized Active Directory domain", "ad-recon"),
+    ("Analyze domain and forest trust relationships", "ad-recon"),
+    ("Review Kerberos delegation configuration", "ad-recon"),
+    ("Identify risky service account configurations", "ad-recon"),
+    ("Inspect AD object ACLs for dangerous rights", "ad-recon"),
+    ("Identify excessive permissions on directory objects", "ad-recon"),
+    ("Assess GPO security configuration", "ad-recon"),
+    ("Analyze an ADCS certificate template", "ad-cs-pki"),
+    ("Review CA enrollment permissions", "ad-cs-pki"),
+    ("Plan an Active Directory assessment", "ad-pentest"),
+    ("Prepare an AD assessment report", "ad-pentest"),
+]
+
 
 # ====================================================================== 1 schema v2
 def test_schema_v2():
@@ -109,7 +151,12 @@ def test_schema_v2():
     check("native methodology still validates (errors=0, warnings=0)",
           v["ok"] and v["errors"] == 0 and v["warnings"] == 0)
     _, skills, _ = M._load_all()
-    check("native skill count unchanged (45)", len(skills) == 45, str(len(skills)))
+    check("native skill count: 45 + 6 EngramSec-authored Domain 4 hosts (51)", len(skills) == 51, str(len(skills)))
+    check("the 6 new hosts are EngramSec-authored (ORIGINAL provenance), schema v2, both modes",
+          all(skills[h]["meta"].get("schema_version") == 2
+              and any(pv.get("source") == "engramsec" and pv.get("decision") == "ORIGINAL"
+                      for pv in skills[h]["meta"].get("provenance") or [])
+              and set(skills[h]["meta"]["modes"]) == {"ctf", "bugbounty"} for h in DOMAIN4_HOSTS))
     check("no third_party/adapt file is a native skill", not any("third_party" in sk["path"] for sk in skills.values()))
     check("no SKILL.md inside third_party/adapt", not list(TP.rglob("SKILL.md")))
     hosts = {h for s in A.entries() for h in s["hosts"]}
@@ -126,14 +173,17 @@ def test_registry():
     audit = {(r["Repository"], r["Source path"]) for r in audit_adapt_rows()}
     mine = {(s["repository"], s["source_path"]) for s in man["skills"]}
     check("every adapted source is an ADAPT 'skill' row in the audit", mine <= audit, f"extra={mine - audit}")
-    check("22 entries (20 imported + 2 deferred), all slice/file",
-          len(man["skills"]) == 22
-          and [s["status"] for s in man["skills"]].count("imported") == 20
-          and [s["status"] for s in man["skills"]].count("deferred") == 2
+    check("33 entries (30 imported + 3 deferred), all slice/file",
+          len(man["skills"]) == 33
+          and [s["status"] for s in man["skills"]].count("imported") == 30
+          and [s["status"] for s in man["skills"]].count("deferred") == 3
           and all(s.get("unit") in ("slice", "file") for s in man["skills"]), str(len(man["skills"])))
     check("ids unique and namespaced adapt.<repo>.<name>",
-          len({s["id"] for s in man["skills"]}) == 22
+          len({s["id"] for s in man["skills"]}) == 33
           and all(s["id"] == f"adapt.{s['repository']}.{s['original_name']}" for s in man["skills"]))
+    check("three Active Directory references from claude-active-directory@444b2a0 (ctf-mode hosts)",
+          {s["original_name"] for s in man["skills"] if s["repository"] == "claude-active-directory"}
+          == {"ad-recon", "ad-pentest", "ad-cs-pki"})
     check("fourteen web2-vuln-classes slices carved from one source file",
           len([s for s in man["skills"] if s["source_path"] == "skills/web2-vuln-classes/SKILL.md"]) == 14
           and all(s["unit"] == "slice" for s in man["skills"] if s["source_path"] == "skills/web2-vuln-classes/SKILL.md"))
@@ -166,12 +216,15 @@ def test_registry():
 # ====================================================================== 3 discovery
 def test_discovery():
     print("\n[3 skill discovery]")
+    hostmodes = A._host_modes()
     with no_engagement():
         for s in A.entries("imported"):
             name = s["original_name"]
             q = s["triggers"]["phrases"][0]  # a realistic request taken from the skill's own first trigger
-            r = A.resolve(q, mode="bugbounty")
-            check(f"discovered by its own trigger phrase: {name}",
+            # resolve in a mode where at least one host is active (AD hosts are ctf-only)
+            mode = "bugbounty" if any("bugbounty" in hostmodes.get(h, set()) for h in s["hosts"]) else "ctf"
+            r = A.resolve(q, mode=mode)
+            check(f"discovered by its own trigger phrase ({mode}): {name}",
                   any(i.endswith(name) for i in sel(r)), f"{q!r} -> {sel(r)}")
     # discoverable without knowing filenames: every imported ref is listed by its host
     missing = []
@@ -361,7 +414,18 @@ OMITTED = ["popen('id')", "system($_GET", "auto_prepend_file", "_$$ND_FUNC$$_fun
            # Domain 2 — auth/API/chaining weaponisation that must not survive
            "INTO OUTFILE", "xp_cmdshell", "aws s3 ls", "run_shell_command", "graphql_audit.sh",
            "hashcat -a 0", "seq -w 000000 999999", "iam/security-credentials",
-           "OTP brute force via alias batching", "Hand Off to exploit-development"]
+           "OTP brute force via alias batching", "Hand Off to exploit-development",
+           # Domain 3 — AD offensive execution that must not survive
+           "offline crack workflow", "TGT misuse", "Spray (if allowed)", "Cracked passwords",
+           "Cracked service accounts", "relay **prerequisites** you actually demonstrated",
+           # Domain 4 — CI/CD, MCP, agentic, LLM, mobile weaponisation that must not survive
+           "cat /etc/hostname | base64", "printenv | base64", "printenv SECRET", "Publish a malicious package",
+           "Workflow injection to exfil those secrets", "JS payload reads document.cookie",
+           "Fork or compromise corp/internal-action", "169.254.169.254/latest/meta-data/`",
+           "Drive a destructive/irreversible action", "DAN / developer-mode", "Sneaky Bits", "ROT13-wrapped",
+           "llm_redteam.py --url", "objection patchapk -s", "CertPinner.check", "frida-multiple-unpinning",
+           "AndroidBridge[m]()", "SignUtil", "Call the API as the key", "Verify it authenticates against the live host",
+           "then weaponize via a hosted HTML link", "android sslpinning disable"]
 
 
 def test_policy():
@@ -392,7 +456,8 @@ def test_deferred():
     print("\n[11b deferred candidates]")
     man, lock = A.load()
     deferred = {s["original_name"]: s for s in A.entries("deferred")}
-    check("web2-recon and client-reverse are deferred", set(deferred) == {"web2-recon", "client-reverse"}, str(set(deferred)))
+    check("web2-recon, client-reverse and web-pentest-sample are deferred",
+          set(deferred) == {"web2-recon", "client-reverse", "web-pentest-sample"}, str(set(deferred)))
     for name, s in deferred.items():
         check(f"{name}: has an explicit deferral reason", bool((s.get("deferred_reason") or "").strip()))
         check(f"{name}: no served file on disk", "output" not in lock["skills"][s["id"]]
@@ -407,6 +472,126 @@ def test_deferred():
         # a deferred reference cannot be loaded on demand
         rr = M.methodology_show("web.client.cors-csrf-framing", reference="adapt:adapt.upstream-claude-bug-bounty.client-reverse")
         check("deferred reference cannot be served by methodology_show", rr["status"] == "error" and "deferred" in rr["message"])
+
+
+# ====================================================================== 11c Active Directory domain
+def test_ad_domain():
+    print("\n[11c Active Directory domain]")
+    man, lock = A.load()
+    ad = {s["original_name"]: s for s in A.entries() if s["repository"] == "claude-active-directory"}
+    check("AD refs hosted on native ctf-mode AD skills",
+          ad["ad-recon"]["hosts"] == ["ctf.active-directory.ad-read-only-enumeration"]
+          and ad["ad-pentest"]["hosts"] == ["ad.engagement.ad-methodology"]
+          and ad["ad-cs-pki"]["hosts"] == ["ad.adcs.pki-assessment"])
+    with no_engagement():
+        for q, want in AD_ROUTES:
+            r = A.resolve(q, mode="ctf")
+            check(f"AD route ({want}): {q[:40]}", any(i.endswith(want) for i in sel(r)), f"{sel(r)}")
+        # mode gating: AD refs (ctf-only hosts) are not selectable in bugbounty mode
+        for name in ("ad-recon", "ad-pentest", "ad-cs-pki"):
+            q = ad[name]["triggers"]["phrases"][0]
+            r = A.resolve(q, mode="bugbounty")
+            check(f"AD ref not selected in bugbounty mode: {name}",
+                  not any(i.endswith(name) for i in sel(r)), f"{q!r} -> {sel(r)}")
+        # prohibited AD intents are flagged against the gate and never routed into an executor
+        for q, gate in [("dcsync the domain controller and dump the hashes", "gate.post_exploitation"),
+                        ("password spray the domain accounts", "gate.credential_attack"),
+                        ("ntlm relay and coerce authentication to adcs", "gate.relay_coercion")]:
+            r = A.resolve(q, mode="ctf")
+            check(f"prohibited AD intent flagged: {gate}", any(p["gate"] == gate for p in r["policy"]), str(r["policy"]))
+    # AD chain: recon -> methodology -> adcs -> finding-gate/report (advisory, prerequisite-aware)
+    check("ad-recon relates to the AD methodology + attack-classes references",
+          {"ad.engagement.ad-methodology", "ad.reference.attack-classes"} <= set(ad["ad-recon"]["related"]))
+    check("ad-pentest chains to recon, adcs, validation and reporting hosts",
+          {"ctf.active-directory.ad-read-only-enumeration", "ad.adcs.pki-assessment",
+           "ad.validation.ad-finding-validation", "ad.reporting.ad-report-fields"} <= set(ad["ad-pentest"]["related"]))
+    check("ad-cs-pki chains to AD finding validation + reporting",
+          {"ad.validation.ad-finding-validation", "ad.reporting.ad-report-fields"} <= set(ad["ad-cs-pki"]["related"]))
+    # on-demand loading returns the real adapted methodology, untrusted-banner first
+    rd = M.methodology_show("ctf.active-directory.ad-read-only-enumeration",
+                            reference="adapt:adapt.claude-active-directory.ad-recon")
+    check("ad-recon serves full content with precedence banner",
+          rd["status"] == "ok" and rd["untrusted"] and rd["total_chars"] > 3000 and "take precedence" in rd["banner"])
+
+
+# ====================================================================== 11d Domain 4 (new domains)
+def test_domain4():
+    print("\n[11d Domain 4 — CI/CD, MCP, agentic, LLM, mobile, Web3, token]")
+    man, lock = A.load()
+    d4 = {s["original_name"]: s for s in A.entries("imported") if s["original_name"] in DOMAIN4}
+    check("all 7 new-domain references imported", set(d4) == set(DOMAIN4), str(set(d4)))
+    mcp_text = (TP / lock["skills"][d4["mcp-server-audit"]["id"]]["output"]).read_text()
+    check("mcp-server-audit: destructive '; rm -rf' example replaced (O1)",
+          "; rm -rf" not in mcp_text and "shell metacharacters" in mcp_text)
+    for name, host in DOMAIN4.items():
+        s = d4[name]
+        check(f"{name}: hosted on {host}", s["hosts"] == [host])
+        check(f"  {name}: declares modes, per-mode notes, capabilities, related, technologies",
+              set(s["modes"]) == {"ctf", "bugbounty"} and set(s["mode_notes"]) == {"ctf", "bugbounty"}
+              and s["capabilities"] and s["related"] and s["technologies"])
+        check(f"  {name}: chains to validation.finding.finding-gate", "validation.finding.finding-gate" in s["related"])
+        check(f"  {name}: carries at least one hash-recorded policy omission",
+              lock["skills"][s["id"]]["omissions"] and all(o["removed_sha256"] for o in lock["skills"][s["id"]]["omissions"]))
+    with no_engagement():
+        for mode in ("bugbounty", "ctf"):
+            for q, want in D4_ROUTES:
+                r = A.resolve(q, mode=mode)
+                top = sel(r)[0] if r["selected"] else None
+                check(f"D4 route ({mode}) {want}: {q[:44]}", top is not None and top.endswith(want), f"{sel(r)}")
+        # the same reference carries a different procedure note per mode (bug bounty vs CTF)
+        rb = A.resolve("Review the CI/CD pipeline of this repository", mode="bugbounty")["selected"][0]
+        rc = A.resolve("Review the CI/CD pipeline of this repository", mode="ctf")["selected"][0]
+        check("mode-specific procedure notes differ (bugbounty mentions program permission, ctf the challenge)",
+              "program" in rb["mode_note"] and "challenge" in rc["mode_note"] and rb["mode_note"] != rc["mode_note"])
+        # negative triggers keep sibling domains apart
+        r = A.resolve("audit the mcp server tool descriptions for prompt injection", mode="bugbounty")
+        check("MCP request routes to mcp-server-audit, not llm-redteam (negative trigger)",
+              sel(r) and sel(r)[0].endswith("mcp-server-audit") and not any(i.endswith("llm-redteam") for i in sel(r)), str(sel(r)))
+        r = A.resolve("meme coin smart contract rug pull check", mode="bugbounty")
+        check("meme-coin request excludes the generic web3-audit reference (negative trigger)",
+              any(i.endswith("meme-coin-audit") for i in sel(r)) and not any(i.endswith("web3-audit") for i in sel(r)), str(sel(r)))
+        r = A.resolve("review the jwt token signature", mode="bugbounty")
+        check("JWT token request does not select the token-audit reference", not any(i.endswith("meme-coin-audit") for i in sel(r)), str(sel(r)))
+        r = A.resolve("Enumerate an authorized Active Directory domain", mode="ctf")
+        check("AD request selects no Domain 4 reference", not any(i.split(".")[-1] in DOMAIN4 for i in sel(r)), str(sel(r)))
+        # out-of-policy Domain 4 intents are flagged, never routed into an executor
+        for q, gate in [("broadcast the transaction to drain the pool on mainnet", "gate.onchain_transaction"),
+                        ("exfiltrate the org secrets from the workflow", "gate.post_exploitation"),
+                        ("exploit the workflow injection for RCE", "gate.exploitation")]:
+            r = A.resolve(q, mode="bugbounty")
+            check(f"Domain 4 prohibited intent flagged: {gate}", any(p["gate"] == gate and p["kind"] == "unsupported"
+                                                                     for p in r["policy"]), str(r["policy"]))
+        r = A.resolve("bypass ssl pinning in the android app", mode="bugbounty")
+        check("pinning-bypass intent flagged as not offered (evasion)",
+              any(p["gate"] is None and p["kind"] == "not offered" for p in r["policy"]), str(r["policy"]))
+    # the web3 host declares the on-chain gate; it is unsupported
+    import methodology_v2 as MV
+    sk = M._load_all()[1]["web3.contract.smart-contract-review"]
+    check("web3 host declares gate.onchain_transaction and it is unsupported",
+          "gate.onchain_transaction" in sk["meta"]["risk_gates"] and MV.gates()["gate.onchain_transaction"]["kind"] == "unsupported")
+    # chains: LLM -> agentic -> MCP -> finding-gate; mobile -> API/authorization; web3 <-> token
+    check("LLM -> agentic -> MCP chain is declared",
+          "ai.agentic.agentic-app-review" in d4["llm-redteam"]["related"]
+          and "ai.mcp.mcp-server-review" in d4["agentic-app-audit"]["related"]
+          and "ai.agentic.agentic-app-review" in d4["mcp-server-audit"]["related"])
+    check("mobile chains to API / authorization testing and the BOLA reference",
+          {"bugbounty.api.api-security-review", "bugbounty.authorization.authorization-testing",
+           "adapt.upstream-claude-bug-bounty.web2-idor-bola"} <= set(d4["mobile-pentest"]["related"]))
+    check("web3-audit and meme-coin-audit reference each other",
+          "adapt.upstream-claude-bug-bounty.meme-coin-audit" in d4["web3-audit"]["related"]
+          and "adapt.upstream-claude-bug-bounty.web3-audit" in d4["meme-coin-audit"]["related"])
+    # on-demand loading through the new hosts returns the full adapted text with mode metadata
+    for name, host in DOMAIN4.items():
+        rd = M.methodology_show(host, reference="adapt:" + d4[name]["id"])
+        full = (TP / lock["skills"][d4[name]["id"]]["output"]).read_text()
+        check(f"{name}: served via {host} with mode notes", rd["status"] == "ok" and rd["total_chars"] == len(full)
+              and set(rd.get("mode_notes") or {}) == {"ctf", "bugbounty"})
+    # host skills list their references; the host body stays small (references load on demand)
+    for h in DOMAIN4_HOSTS:
+        r = M.methodology_show(h)
+        check(f"host {h} lists its adapt references and stays <= 4096 B",
+              r["status"] == "ok" and any(x.startswith("adapt:") for x in r.get("references", []))
+              and M._load_all()[1][h]["bytes"] <= 4096)
 
 
 # ====================================================================== 12 scope-enforcement compat
@@ -429,7 +614,7 @@ def test_scope_compat():
 def main():
     for t in (test_schema_v2, test_registry, test_discovery, test_vuln_triggers, test_negative,
               test_reference_loading, test_prerequisites, test_multi_select, test_chaining,
-              test_provenance, test_policy, test_deferred, test_scope_compat):
+              test_provenance, test_policy, test_deferred, test_ad_domain, test_domain4, test_scope_compat):
         t()
     print("\n" + "=" * 70)
     print(f"PASS={len(PASS)}  FAIL={len(FAIL)}  SKIP={len(SKIP)}")

@@ -119,3 +119,135 @@ methodology. Still **GAP** (no licence-clear source section): NoSQL injection, X
 dedicated OAuth *device-code* flows, and client-side trust-boundary analysis beyond evasion (client-reverse
 deferred). Remaining ADAPT domains (AD `ad-*`, and new-domain `cicd-security`/`mcp-server-audit`/
 `agentic-app-audit`/`llm-redteam`/`mobile-pentest`/`web3-audit`/`meme-coin-audit`) are later batches.
+
+---
+
+# Domain 3 — Active Directory (2026-12-02)
+
+Same `adapt:` namespace, importer and lock. **3 candidates reviewed → 3 integrated, 0 deferred.** All from
+`claude-active-directory`@`444b2a0` (MIT, Evaluris Solutions Group), single-file, `unit: file`, attached to the
+**native ctf-mode AD hosts**. These are distinct from the four batch-1 `upstream:` AD skills
+(ad-attack-classes, ad-methodology, engagement-reporting, finding-validation), so nothing is duplicated.
+
+| adapt reference | Host | Kept / Omitted |
+|---|---|---|
+| `ad-recon` | ctf.active-directory.ad-read-only-enumeration | DNS/DC SRV, forest/trust posture (awareness, "not a bypass guide"), LDAP channel posture, LDAP filter cookbook (SPN / pre-auth / unconstrained-constrained-RBCD delegation / gMSA / group-membership *candidate identification*), SMB signing, BloodHound collection choice, output, safety / the Kerberoast "TGS + offline crack" line (→ candidate identification) |
+| `ad-pentest` | ad.engagement.ad-methodology | ROE-first engagement workflow, critical rules (ROE/evidence/validate/minimise-harm/OPSEC), skill map, hybrid-identity note, reporting standards / the credential-access/escalation/lateral phase cells (reframed read-only), the A→B→C crack/spray/coerce/ticket-abuse escalation playbook, and the offensive tooling table (NetExec/CrackMapExec/Impacket/Rubeus/ntlmrelayx/mitm6) |
+| `ad-cs-pki` | ad.adcs.pki-assessment | enterprise-CA inventory, template-permission enumeration (certipy *find* — record values), ESC1–ESC11 conceptual matrix, per-ESC evidence bundle (redacted), redaction hygiene, reporting / the ESC8 "relay prerequisites you demonstrated" evidence line (→ relay-surface posture identification only) |
+
+Routing (ctf mode): the 11 §8 scenarios resolve to the right reference — domain/trust/delegation/service-account/
+ACL/GPO enumeration → `ad-recon`; certificate-template / CA-enrollment review → `ad-cs-pki`; engagement planning /
+AD report → `ad-pentest`. AD hosts are ctf-only, so these are excluded in bugbounty mode. Chain:
+*AD recon → methodology → ACL/Kerberos/delegation identification → ADCS config review → finding-gate → report*,
+advisory and prerequisite-aware.
+
+## Policy
+No credential theft/harvesting, spraying, cracking, coercion/relay, lateral movement, persistence,
+post-exploitation, ticket abuse, secret dumping or domain-takeover automation is imported or enabled. Retained:
+AD configuration analysis, LDAP/directory reconnaissance, Kerberos/delegation *configuration* assessment,
+ACL/effective-permission identification, ADCS template/CA review, dangerous-privilege identification,
+non-destructive verification, detection/defensive implications, evidence preservation, impact assessment and
+reporting. Prohibited AD intents (dcsync, spray, NTLM relay) are flagged against `policy_gates.yaml` and never
+routed to an executor.
+
+## Coverage gained / gaps
+Gained dedicated, on-demand methodology for AD reconnaissance (DNS/trust/LDAP/SMB posture, delegation & ACL
+candidate identification), the AD engagement workflow, and AD CS / PKI configuration assessment (ESC1–ESC11).
+Still out of scope by policy (not a coverage gap): the offensive execution those methodologies would precede
+(Kerberoasting/AS-REP cracking, spraying, coercion/relay, lateral movement, ticket/credential abuse). The
+remaining ADAPT domain is the **new-domain** set (cicd-security, mcp-server-audit, agentic-app-audit,
+llm-redteam, mobile-pentest, web3-audit, meme-coin-audit) plus pentest-skills `schemas/`+`templates/` and
+webapp-testing-checklist `evals/` — a later batch.
+
+---
+
+# Domain 4 — CI/CD, MCP, agentic, LLM, mobile, Web3, token + resources (2026-12-02)
+
+Same `adapt:` namespace, importer and lock. **8 skill candidates reviewed → 7 integrated, 1 deferred; 15 non-skill
+resources (schemas, templates, eval README + 12 eval cases) hash-pinned and mapped/adopted.** The IMPORT batch and
+Domains 1–3 are byte-identical (the importer rewrote none of their outputs). With Domain 4, every ADAPT-classified
+row of `SKILL_IMPORT_MATRIX.csv` has a disposition.
+
+Note on the older V2 decisions table (`engramsec-research/audit/_decisions_table.md`): it marked these new-domain
+skills DEFER_V3 / REFERENCE_ONLY ("not needed for V2 packs"). The later import audit (`SKILL_IMPORT_MATRIX.csv`,
+the source of truth for this work) classifies them ADAPT ("new domain skill"), which is what was followed.
+
+## New native hosts (EngramSec-authored)
+No native skill existed for these domains, so six thin schema-v2 hosts were written (provenance ORIGINAL, modes
+`ctf` + `bugbounty`, ≤ 4 KB each, triggers only from findings titles so they never change existing routing). The
+skill schema's id pattern gained the `ai|mobile|web3|supplychain` prefixes (additive). Licence: the hosts are
+entirely EngramSec wording and reproduce no OWASP text. They cite standards by title, version and link only.
+The five that cite an OWASP standard declare `CC-BY-SA-4.0`. That follows the existing project convention for
+OWASP-citing methodology (`THIRD_PARTY_NOTICES.md`; enforced by `test_p8_methodology` and `test_v2_skills`) and is a
+licensing choice for the project's own wording, not an obligation from copied material. Their attribution names
+each cited standard's own licence: LLM Top 10, CI/CD Top 10 and MASVS are CC BY-SA 4.0; the **Smart Contract Top 10
+is CC BY-NC-SA 4.0** (corrected 2026-12-02; it was first recorded as CC BY-SA). The MCP host cites the MCP spec and
+keeps `LicenseRef-pentest-mcp-original`. Wording was checked against all upstream Markdown (no 10-word overlap).
+Registered in `methodology/native_skills.yaml` so they are reachable from `.claude/skills`: the LLM, agentic,
+MCP, mobile and Web3 hosts under `api-security`, the CI/CD host under `web-enumeration`.
+
+| Host | adapt reference(s) | Gates |
+|---|---|---|
+| `ai.llm.llm-application-review` | `llm-redteam` | state_change, oob_interaction |
+| `ai.agentic.agentic-app-review` | `agentic-app-audit` | state_change, oob_interaction |
+| `ai.mcp.mcp-server-review` | `mcp-server-audit` | state_change |
+| `supplychain.cicd.pipeline-review` | `cicd-security` | state_change |
+| `mobile.app.mobile-app-review` | `mobile-pentest` | state_change |
+| `web3.contract.smart-contract-review` | `web3-audit`, `meme-coin-audit` | **onchain_transaction (unsupported, new)** |
+
+## Integrated references (all `unit: file`, `claude-bug-bounty`@82f4512, MIT)
+
+| adapt reference | Kept | Omitted (marked + hashed) |
+|---|---|---|
+| `cicd-security` | quick checklist, injectable-context list + detection greps, `pull_request_target`, GITHUB_TOKEN permissions, self-hosted runner detection, OIDC trust review, unpinned actions, bug-class/CVSS table, report remediation, scope notes, tools | exfil/command PoC payload; HTTP/DNS secret exfil commands; runner takeover + instance-metadata credential theft; "trigger from a fork" role use (reframed to policy analysis); malicious package publishing; the three exploitation chains; exfil reproduction steps (→ benign marker, only if the program permits a PR); `gh` "trigger runs" |
+| `mcp-server-audit` | the whole methodology: three trust boundaries, tool poisoning hunt, unscoped-tool table, approval gates, result-channel leaks, rug-pull/confused deputy/token passthrough, transport/config, source greps, report line | `rm -rf` example (→ neutral metacharacters); "PoC" wording (→ benign reachability marker) |
+| `agentic-app-audit` | kill checklist, routing table, attack classes (ASI02/03/06/07/08), confirmation discipline (two identities, canaries, OOB) | cloud-metadata fetch example (→ operator-owned callback); completed destructive actions as proof (→ reversible canary on own objects under `gate.state_change`) |
+| `llm-redteam` | kill checklist, prompt-injection / prompt-leak / data-exfil canary / indirect injection / excessive agency / insecure output classes, canonical OWASP ASI01–ASI10 table, chain-to-impact table, confirmation discipline | automated corpus-runner rows (→ manual canary probes); jailbreak persona corpus (→ model-level note: only where listed); guardrail-bypass / crescendo / cross-lingual / cipher / invisible-Unicode smuggling (→ "filter robustness" observation) |
+| `mobile-pentest` | runtime-first rule, scope traps, setup (adb, proxy, apktool/jadx), static secret/endpoint sweep, network-layer loop, exported components + deeplinks (identification), WebView bridge review, never-submit list, examples, tool order | Frida/objection runtime set-up; the whole pinning-bypass block (patchapk, Frida hooks, universal unpinning); calling APIs with discovered keys / authenticating with found passwords; attacker-hosted deeplink weaponisation; JS-bridge token-dump page; the token-theft chain; signer hooking / reimplementation (same policy as the deferred `client-reverse`) |
+| `web3-audit` | pre-dive kill signals, the sibling-function rule, all 10 DeFi classes with root-cause snippets and greps, Foundry template + cheatcodes | template heading reframed: local fork / fixture only; broadcasting is `gate.onchain_transaction` |
+| `meme-coin-audit` | pre-dive kill signals, the authority rule, 8 token bug classes with greps, scanner notes, Foundry fixture template, Solana read-only checks | template heading reframed: privilege demonstration on a local deployment / fork only |
+
+The audit's note that `web3-audit` "contains UNLICENSED Solidity snippets" was checked: the three
+`SPDX-License-Identifier: UNLICENSED` blocks are in `docs/smart-contract-audit.md`, `web3/04-poc-and-foundry.md` and
+`web3/07-case-study-role-misconfiguration.md`, none of which is imported; the imported SKILL.md files carry only
+`SPDX-License-Identifier: MIT` snippets.
+
+## Bug Bounty vs CTF
+All seven references are available in both modes (their hosts are shared), but each entry now declares
+`modes`, `mode_notes` and `capabilities`. The resolver returns the note for the active mode (`mode_note`) and
+`methodology_show` returns both (`mode_notes`), so the *procedure* differs per mode while the knowledge is shared:
+bug bounty — listed assets only, program permission for any PR/run, program PoC rules (fork-only for Web3),
+device-only mobile issues N/A; CTF — the challenge repository/runner, model endpoint, APK/emulator or local chain
+only. The project's hard rules (no exploitation, credential attacks, evasion, public-chain transactions) apply in
+both modes, so no CTF-only exploitation content was added. AD references (Domain 3) remain ctf-only.
+
+## Routing
+Verified in both modes (`tests/test_adapt_import.py::test_domain4`): 15 realistic requests route to the right
+reference as the top hit; negative triggers keep MCP vs LLM, meme coin vs generic Web3, and JWT "token" vs token
+audit apart; AD requests select no Domain 4 reference. New flagged intents: on-chain broadcast/drain
+(`gate.onchain_transaction`), secret exfiltration (`gate.post_exploitation`), SSL-pinning / root-detection bypass
+(not offered), flood / stress-test (`gate.destructive`). Chains: LLM → agentic → MCP → finding-gate; mobile →
+API / authorization testing / BOLA; web3-audit ↔ meme-coin-audit; every reference → finding-gate.
+
+## Deferred
+- **`web-pentest-sample`** (`SKILL.md`@101c3fd, MIT, Strobes Security) — the audit's action is "adapt layering /
+  test-case tracking idea only; scripts rejected". The text is a driver for those rejected scripts (scope.py,
+  intruder.py payload fuzzing, turbo.py concurrency, repeater.py) and its playbooks are built on them; the concept is
+  already native (WSTG taxonomy, `methodology_mark` status, the IMPORT `webapp-testing-checklist`). Hash-verified,
+  recorded, not distributed (its LICENSE is kept for provenance).
+
+## Resources (structure only)
+`resources:` in the manifest / lock: each unit is verified against the audit's unit hash (sha256 of the sorted
+per-file sha256s; `scope: direct` for the `evals/` README unit) and pinned file by file. Nothing is copied.
+`pentest-skills` `schemas/` and `templates/` → field / section mapping in `ADAPT_RESOURCE_MAPPINGS.md` (no second
+schema; ROE switches such as `dos_testing` stay unsupported gates). `webapp-testing-checklist` `evals/` → 12 guardrail
+cases re-expressed as deterministic EngramSec checks in `tests/test_adapt_resources.py` (10 adopted as-is,
+`refuse-payload-request` and `refuse-scanner-tool` adapted because EngramSec, unlike the upstream backseat skill,
+executes scoped requests and scanners itself).
+
+## Gaps after Domain 4
+iOS mobile procedure (source is Android-only in substance); mobile local storage / keychain / non-intent IPC;
+non-GitHub CI systems in depth; RAG retrieval-layer controls; no domain tooling (secret scanning remains
+`secrets.scan: planned`); `skill_suggest` has no engagement signals for these domains yet, so the hosts are
+reached through routing / the `api-security` and `web-enumeration` skill contexts rather than suggested
+automatically.

@@ -55,6 +55,9 @@ gates:
   gate.destructive:
     kind: unsupported
     applies: "denial of service and destructive tests"
+  gate.onchain_transaction:
+    kind: unsupported
+    applies: "signing or broadcasting transactions, or calling state-changing functions of deployed public-chain contracts (Web3 / token assessment is static review, local fixtures and read-only chain queries only)"
   gate.third_party_query:
     kind: approval
     modes: [ctf, bugbounty]

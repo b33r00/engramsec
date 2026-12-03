@@ -149,6 +149,39 @@ BANDS = {"small": (1, 5000), "medium": (1, 60000), "large": (1, 10 ** 9), "defau
 # purposes a profile may NEVER select (catalogued, but not offered)
 NEVER_SELECT = {"credentials", "fuzzing_payloads"}
 
+# ---- private local wordlist roots (operator-only; never committed / shipped) ----
+PRIVATE_WL_CONFIG = Path(os.environ.get("ENGRAMSEC_PRIVATE_WORDLIST_CONFIG")
+                         or os.path.expanduser("~/.config/engramsec/private-wordlist-roots.yaml"))
+PRIVATE_WL_INDEX = Path(os.environ.get("ENGRAMSEC_PRIVATE_WORDLIST_INDEX")
+                        or os.path.expanduser("~/.local/share/engramsec/private-wordlist-index.json"))
+# vuln/phase category (from the private skill resolver) -> wordlist purposes to recommend
+CATEGORY_WORDLISTS = {
+    "recon": ["dns"], "tls-network": ["dns"], "shadow-api": ["api", "web_content"],
+    "graphql": ["api"], "grpc": ["api"], "websocket": ["api"],
+    "idor": ["parameters", "api"], "access-control": ["parameters", "web_content"],
+    "auth": ["parameters"], "business-logic": ["parameters"],
+    "source-leak": ["backup_config", "web_content"], "path-traversal": ["web_content", "backup_config"],
+    "file-upload": ["extensions"], "cicd": ["web_content"], "cloud-misconfig": ["web_content"],
+}
+
+
+def _private_wl_roots() -> list[dict]:
+    """Roots declared in ~/.config/engramsec/private-wordlist-roots.yaml, with provenance. Empty if absent."""
+    if not PRIVATE_WL_CONFIG.exists():
+        return []
+    try:
+        import yaml
+        cfg = yaml.safe_load(PRIVATE_WL_CONFIG.read_text()) or {}
+    except Exception:  # noqa: BLE001
+        return []
+    out = []
+    for r in cfg.get("roots", []):
+        if r.get("path"):
+            out.append({"path": os.path.expanduser(r["path"]),
+                        "repository": r.get("repository"), "license": r.get("license"),
+                        "provenance": r.get("provenance"), "commit": r.get("commit")})
+    return out
+
 
 class WordlistError(RuntimeError):
     pass
@@ -193,7 +226,7 @@ def configured_roots() -> list[dict]:
     (or via env) and may also legitimise symlink targets inside them."""
     out, seen = [], set()
 
-    def add(p: str, origin: str, label: Optional[str] = None):
+    def add(p: str, origin: str, label: Optional[str] = None, meta: Optional[dict] = None):
         try:
             raw = Path(p).expanduser()
         except RuntimeError:
@@ -203,7 +236,7 @@ def configured_roots() -> list[dict]:
             return
         seen.add(key)
         out.append({"path": key, "origin": origin, "label": label or raw.name.lower(),
-                    "explicit": origin != "default"})
+                    "explicit": origin != "default", **{k: v for k, v in (meta or {}).items() if v is not None}})
 
     add(str(BUNDLED_DIR), "bundled", "bundled")
     for p in DEFAULT_ROOTS:
@@ -214,6 +247,8 @@ def configured_roots() -> list[dict]:
     with _locked("roots", write=False) as d:
         for p in d.get("roots", []):
             add(p, "operator")
+    for pr in _private_wl_roots():
+        add(pr["path"], "private", meta={k: pr.get(k) for k in ("repository", "license", "provenance", "commit")})
     for r in out:
         rp = Path(r["path"])
         r["exists"] = rp.is_dir()
@@ -321,7 +356,9 @@ def classify(rel: str) -> dict:
     name = low.rsplit("/", 1)[-1]
     rules = [
         ("credentials", 0.95, r"/passwords?/|/usernames?/|rockyou|john\.lst|fasttrack|darkweb|leaked|"
-                              r"default-creds|/credentials?/|passlist|userlist"),
+                              r"default-creds|/credentials?/|passlist|userlist|"
+                              # filename-based naming: passwords-common.txt, usernames_top.txt, creds.txt
+                              r"(^|/)(passwords?|usernames?|creds|credentials?)[-_.]"),
         ("fuzzing_payloads", 0.9, r"/fuzzing/|/payloads?/|xss|sqli|sql-injection|lfi|rfi|traversal|"
                                   r"command-injection|ssti|xxe|polyglot|/web-shells?/|/pattern-matching/"),
         ("dns", 0.9, r"/dns/|subdomain|vhost|hostnames?|/vhosts"),
@@ -381,6 +418,10 @@ def _entry(p: Path, root: dict, root_paths: list[str], cached: Optional[dict]) -
            "root_origin": root["origin"], "rel": rel, "match_key": f"{label}/{rel}".lower(),
            "size": st.st_size, "mtime": int(st.st_mtime), "mtime_ns": st.st_mtime_ns, "inode": st.st_ino,
            **_collection(label, rel), **cls}
+    if root.get("origin") == "private":  # carry provenance so the private index can record it
+        for k in ("repository", "license", "provenance", "commit"):
+            if root.get(k) is not None:
+                rec[k] = root[k]
     if not os.access(resolved, os.R_OK):
         rec["status"] = "unreadable"
         return rec
@@ -489,6 +530,64 @@ def scan(refresh: bool = False) -> dict:
         d.clear()
         d.update(cat)
     return cat
+
+
+def private_wordlist_index(refresh: bool = True) -> dict:
+    """Build the catalog and write the PRIVATE subset (origin=private) with provenance + restriction
+    flags to ~/.local/share/engramsec/private-wordlist-index.json. Nothing is copied into the repo;
+    the index records source paths, hashes, categories and whether a list is restricted (never auto-run)."""
+    cat = scan(refresh=refresh)
+    priv = [e for e in cat.get("entries", []) if e.get("root_origin") == "private"]
+    by_cat: dict = {}
+    for e in priv:
+        for p in (e.get("purposes") or ["(unclassified)"]):
+            by_cat[p] = by_cat.get(p, 0) + 1
+    index = {
+        "version": CATALOG_VERSION, "built_at": time.time(),
+        "total": len(priv),
+        "by_category": dict(sorted(by_cat.items(), key=lambda kv: (-kv[1], kv[0]))),
+        "restricted": [e["id"] for e in priv if set(e.get("purposes") or []) & NEVER_SELECT],
+        "duplicates": [{"id": e["id"], "same_content_as": e["same_content_as"]}
+                       for e in priv if e.get("same_content_as")],
+        "entries": [{k: e.get(k) for k in (
+            "id", "rel", "resolved", "repository", "license", "provenance", "commit",
+            "purposes", "purpose", "size", "entries", "sha256", "encoding", "status",
+            "same_content_as", "collection")} for e in priv],
+    }
+    for e in index["entries"]:
+        e["restricted"] = bool(set(e.get("purposes") or []) & NEVER_SELECT)
+        e["auto_selectable"] = e["status"] == "ok" and not e["restricted"]
+    PRIVATE_WL_INDEX.parent.mkdir(parents=True, exist_ok=True)
+    PRIVATE_WL_INDEX.write_text(json.dumps(index, indent=1, sort_keys=True))
+    return index
+
+
+def recommend_for_category(category: Optional[str], mode: Optional[str] = None,
+                           include_restricted: bool = False, limit: int = 6) -> dict:
+    """Map a vuln/recon category (from the private skill resolver) to catalogued wordlists, private
+    first. Restricted lists (credentials / payloads) are listed but marked not-auto-selectable and are
+    excluded unless include_restricted=True. Returns ids + paths only — never wordlist contents."""
+    purposes = CATEGORY_WORDLISTS.get(category or "", ["web_content"])
+    cat = scan(refresh=False)
+    recs = []
+    for e in cat.get("entries", []):
+        if e.get("status") != "ok":
+            continue
+        ps = set(e.get("purposes") or [])
+        if not (ps & set(purposes)):
+            continue
+        restricted = bool(ps & NEVER_SELECT)
+        if restricted and not include_restricted:
+            continue
+        recs.append({"id": e["id"], "rel": e.get("rel"), "path": e.get("resolved"),
+                     "purposes": sorted(ps), "entries": e.get("entries"),
+                     "private": e.get("root_origin") == "private", "repository": e.get("repository"),
+                     "restricted": restricted, "auto_selectable": not restricted})
+    recs.sort(key=lambda r: (not r["private"], -(r.get("entries") or 0)))
+    return {"status": "ok", "category": category, "purposes": purposes,
+            "note": "Pass a chosen path to the scanner/adapter; never load wordlist contents into context. "
+                    "Scope and rate limits still apply; restricted lists need explicit authorisation.",
+            "recommended": recs[:max(1, int(limit))]}
 
 
 CATALOG_TTL = 6 * 3600

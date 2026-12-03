@@ -29,6 +29,30 @@ source_registry:
     title: FIRST CVSS
     current: '4.0'
     url: https://www.first.org/cvss/
+  owasp-llm-top10:
+    title: OWASP Top 10 for LLM Applications
+    current: '2025'
+    license: CC-BY-SA-4.0
+    url: https://genai.owasp.org/llm-top-10/
+  mcp-spec:
+    title: Model Context Protocol specification
+    current: '2025-06-18'
+    url: https://modelcontextprotocol.io/specification/
+  owasp-cicd-top10:
+    title: OWASP Top 10 CI/CD Security Risks
+    current: '2022'
+    license: CC-BY-SA-4.0
+    url: https://owasp.org/www-project-top-10-ci-cd-security-risks/
+  owasp-masvs:
+    title: OWASP Mobile Application Security Verification Standard
+    current: 2.1.0
+    license: CC-BY-SA-4.0
+    url: https://mas.owasp.org/MASVS/
+  owasp-sc-top10:
+    title: OWASP Smart Contract Top 10
+    current: '2025'
+    license: CC-BY-NC-SA-4.0
+    url: https://owasp.org/www-project-smart-contract-top-10/
 skills:
 - id: bugbounty.api.api-security-review
   path: bugbounty/api/api-security-review
@@ -273,6 +297,48 @@ skills:
   modes:
   - ctf
   name: AD CS configuration review (read-only)
+- id: ai.llm.llm-application-review
+  path: ai/llm/llm-application-review
+  category: llm
+  modes:
+  - ctf
+  - bugbounty
+  name: LLM application security review
+- id: ai.agentic.agentic-app-review
+  path: ai/agentic/agentic-app-review
+  category: agentic
+  modes:
+  - ctf
+  - bugbounty
+  name: Agentic application security review
+- id: ai.mcp.mcp-server-review
+  path: ai/mcp/mcp-server-review
+  category: mcp
+  modes:
+  - ctf
+  - bugbounty
+  name: MCP server and agent-tool integration review
+- id: supplychain.cicd.pipeline-review
+  path: supplychain/cicd/pipeline-review
+  category: cicd
+  modes:
+  - ctf
+  - bugbounty
+  name: CI/CD pipeline security review
+- id: mobile.app.mobile-app-review
+  path: mobile/app/mobile-app-review
+  category: mobile
+  modes:
+  - ctf
+  - bugbounty
+  name: Mobile application security review
+- id: web3.contract.smart-contract-review
+  path: web3/contract/smart-contract-review
+  category: web3
+  modes:
+  - ctf
+  - bugbounty
+  name: Smart contract and token security review
 - id: ad.analysis.attack-paths
   path: ad/analysis/attack-paths
   category: analysis

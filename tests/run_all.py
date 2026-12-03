@@ -25,7 +25,12 @@ SUITES = ["test_local_first.py", "test_p4_evidence.py", "test_p5_replay.py", "te
           # EngramSec V2 upstream skill import batch 1
           "test_upstream_import.py",
           # EngramSec V2 upstream skill ADAPT batch 1 (web injection & input handling)
-          "test_adapt_import.py"]
+          "test_adapt_import.py",
+          # EngramSec V2 ADAPT Domain 4 resources (schemas / templates / eval cases)
+          "test_adapt_resources.py",
+          # private local skill library + wordlist intelligence (hermetic: synthetic fixtures only)
+          "test_private_skills.py",
+          "test_private_wordlists.py"]
 
 
 def _real_sessions_snapshot() -> dict:
@@ -46,6 +51,14 @@ def main() -> int:
     # write a real engagement under sessions/ (Step 8 isolation fix)
     env = {**os.environ, "PENTEST_MCP_SESSIONS_DIR": tempfile.mkdtemp(prefix="runall-sessions-")}
     env.pop("PENTEST_MCP_ENGAGEMENT", None)
+    # Hermeticity: the private skill/wordlist library is machine-global (~/.config, ~/.local/share).
+    # Point every suite at nonexistent paths so the shared resolver stays inert regardless of the
+    # developer's machine; the two private_* suites set their own temp paths at runtime.
+    _np = tempfile.mkdtemp(prefix="runall-noprivate-")
+    for var in ("ENGRAMSEC_PRIVATE_SKILL_CONFIG", "ENGRAMSEC_PRIVATE_SKILL_INDEX",
+                "ENGRAMSEC_PRIVATE_SKILL_OPTIN",
+                "ENGRAMSEC_PRIVATE_WORDLIST_CONFIG", "ENGRAMSEC_PRIVATE_WORDLIST_INDEX"):
+        env[var] = os.path.join(_np, var.lower() + "-absent")
     before = _real_sessions_snapshot()
     tot = {"PASS": 0, "FAIL": 0, "SKIP": 0}
     failed = []

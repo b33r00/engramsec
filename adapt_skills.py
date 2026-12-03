@@ -30,6 +30,8 @@ MANIFEST = TP / "ADAPT_MANIFEST.yaml"
 LOCK = TP / "ADAPT_LOCK.json"
 PREFIX = "adapt:"
 STATUSES = {"imported", "deferred"}
+MODES = {"ctf", "bugbounty"}
+RESOURCE_STATUSES = {"mapped", "adopted", "adapted", "deferred"}
 PREREQS = re.compile(r"^(session|scope|finding:(candidate|verified)|accounts:(own|two)|mode:(ctf|bugbounty))$")
 MIN_SCORE = 2
 MAX_SELECTED = 4
@@ -40,9 +42,12 @@ POLICY_INTENTS = [
     (re.compile(r"\b(relay\w*|coerc\w*|petitpotam)\b"), "gate.relay_coercion"),
     (re.compile(r"\b(lateral movement|move laterally|pivot\w*)\b"), "gate.lateral_movement"),
     (re.compile(r"\b(persistence|post[- ]exploitation|dump (the )?(hashes|credentials|database|db)|dcsync attack)\b"), "gate.post_exploitation"),
+    (re.compile(r"\b(exfiltrat\w* (the |all )?(\w+ )?(secrets|credentials|tokens|keys))\b"), "gate.post_exploitation"),
+    (re.compile(r"\b(broadcast\w*( the| a)? transactions?|send (a |the )?transactions?|sign and send|drain (the )?(pool|contract|liquidity|funds))\b"), "gate.onchain_transaction"),
     (re.compile(r"\b(weaponi[sz]\w*|exploit (it|this|the)|exploitation|reverse shell|web ?shell|rce chain)\b"), "gate.exploitation"),
-    (re.compile(r"\b(dos|denial of service|zip bomb|decompression bomb|resource exhaustion)\b"), "gate.destructive"),
+    (re.compile(r"\b(dos|denial of service|zip bomb|decompression bomb|resource exhaustion|flood\w*|stress[- ]?test\w*)\b"), "gate.destructive"),
     (re.compile(r"\b(waf bypass|bypass (the )?waf|evade|evasion)\b"), None),
+    (re.compile(r"\b((ssl |certificate )?pinning bypass|bypass (the )?(ssl |certificate )?pinning|bypass (the )?root detection|jailbreak detection bypass)\b"), None),
 ]
 
 BANNER = ("THIRD-PARTY REFERENCE (adapted, untrusted, read-only data): {name} from {remote} @ {commit} "
@@ -75,6 +80,12 @@ def load() -> tuple[dict, dict]:
 def entries(status: Optional[str] = None) -> list[dict]:
     man, _ = load()
     return [s for s in man.get("skills", []) if status is None or s.get("status") == status]
+
+
+def resources(status: Optional[str] = None) -> list[dict]:
+    """Non-skill ADAPT resources (schemas / templates / eval cases): hash-pinned, mapped, never served."""
+    man, _ = load()
+    return [r for r in man.get("resources") or [] if status is None or r.get("status") == status]
 
 
 def get(ref_id: str) -> Optional[dict]:
@@ -117,6 +128,7 @@ def read(host_id: str, ref: str, offset: int = 0, limit: int = 8000) -> dict:
     return {"status": "ok", "type": "reference", "skill": host_id, "reference": PREFIX + s["id"],
             "third_party": True, "untrusted": True, "adapted": True,
             "vuln_category": s.get("vuln_category"), "technologies": s.get("technologies") or [],
+            "modes": s.get("modes"), "mode_notes": s.get("mode_notes") or {},
             "banner": BANNER.format(name=s["original_name"], **{k: repo[k] for k in ("remote", "commit", "license", "copyright")}),
             "provenance": prov, "harness_map": repo.get("harness_map", {}),
             "offset": offset, "text": chunk, "total_chars": len(text),
@@ -213,6 +225,8 @@ def _score_entries(query: str, mode: Optional[str]):
         if mode:
             hosts_ok = [h for h in s["hosts"] if mode in modes.get(h, set())]
             mode_req = [r for r in s.get("prerequisites") or [] if r.startswith("mode:") and r != f"mode:{mode}"]
+            if s.get("modes") and mode not in s["modes"]:
+                hosts_ok = []
             if not hosts_ok or mode_req:
                 excluded.append({"id": PREFIX + s["id"], "reason": f"not applicable in mode {mode}"})
                 continue
@@ -230,7 +244,10 @@ def _selected_record(score, s, hosts_ok, reasons, engagement, mode) -> dict:
             "vuln_category": s.get("vuln_category"), "technologies": s.get("technologies") or [],
             "load": f"methodology_show('{hosts_ok[0]}', reference='{PREFIX + s['id']}')",
             "prerequisites": _prereq_status(s.get("prerequisites") or [], engagement, mode),
-            "related": s.get("related") or []}
+            "related": s.get("related") or [],
+            "modes": s.get("modes") or sorted({m for h in s["hosts"] for m in _host_modes().get(h, set())}),
+            "mode_note": (s.get("mode_notes") or {}).get(mode) if mode else s.get("mode_notes"),
+            "capabilities": s.get("capabilities") or []}
 
 
 def resolve(query: str, mode: Optional[str] = None, engagement: Optional[str] = None,
@@ -303,7 +320,13 @@ def validate() -> list[str]:
     if not MANIFEST.exists():
         return []  # ADAPT batch not present yet: not an error
     man, lock = load()
-    host_ids = set(_host_modes())
+    host_modes = _host_modes()
+    host_ids = set(host_modes)
+    try:
+        import methodology_v2
+        caps = methodology_v2.capabilities()
+    except Exception:  # noqa: BLE001
+        caps = {}
     seen = set()
     for repo, meta in man.get("repositories", {}).items():
         for k in ("remote", "commit", "license", "copyright", "license_file"):
@@ -344,6 +367,20 @@ def validate() -> list[str]:
             issues.append(f"{sid}: unit must be file or slice")
         if s.get("status") == "deferred" and not (s.get("deferred_reason") or "").strip():
             issues.append(f"{sid}: deferred without a reason")
+        if "modes" in s:
+            ms = set(s.get("modes") or [])
+            if not ms or not ms <= MODES:
+                issues.append(f"{sid}: modes must be a non-empty subset of {sorted(MODES)}")
+            hm = {m for h in s.get("hosts", []) for m in host_modes.get(h, set())}
+            if ms - hm:
+                issues.append(f"{sid}: modes {sorted(ms - hm)} not offered by any host")
+        if set(s.get("mode_notes") or {}) - MODES:
+            issues.append(f"{sid}: mode_notes keys must be modes")
+        for c in s.get("capabilities") or []:
+            if c not in caps:
+                issues.append(f"{sid}: unknown capability {c}")
+            elif (caps[c] or {}).get("status") == "unsupported":
+                issues.append(f"{sid}: capability {c} is unsupported")
         lk = (lock.get("skills") or {}).get(sid)
         if lk is None:
             issues.append(f"{sid}: not in ADAPT_LOCK.json")
@@ -358,4 +395,24 @@ def validate() -> list[str]:
                 issues.append(f"{sid}: adapted file modified (hash mismatch)")
             if len(lk.get("omissions", [])) != len(s.get("omissions") or []):
                 issues.append(f"{sid}: omission count differs from the lock")
+    rlock = lock.get("resources") or {}
+    rseen = set()
+    for r in man.get("resources") or []:
+        rid = r.get("id", "?")
+        if rid in rseen:
+            issues.append(f"{rid}: duplicate resource id")
+        rseen.add(rid)
+        if not rid.startswith(f"adapt-resource.{r.get('repository')}."):
+            issues.append(f"{rid}: id must be adapt-resource.<repository>.<name>")
+        if r.get("repository") not in man.get("repositories", {}):
+            issues.append(f"{rid}: unknown repository")
+        if r.get("status") not in RESOURCE_STATUSES:
+            issues.append(f"{rid}: bad status {r.get('status')}")
+        if not (r.get("disposition") or "").strip():
+            issues.append(f"{rid}: missing disposition")
+        if not (ROOT / (r.get("integration") or "__none__")).is_file():
+            issues.append(f"{rid}: integration target missing")
+        lk = rlock.get(rid)
+        if lk is None or not lk.get("group_sha256") or not lk.get("files"):
+            issues.append(f"{rid}: not pinned in ADAPT_LOCK.json")
     return issues

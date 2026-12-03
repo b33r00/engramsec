@@ -48,7 +48,7 @@ skills:
     signals: [service_http, web_endpoints]
     methodology: [ctf.web.web-surface-mapping, ctf.web.vhost-discovery, bugbounty.web.web-surface-mapping,
                   bugbounty.web.configuration-review, web.client.cors-csrf-framing,
-                  web.input.file-and-path-handling]
+                  web.input.file-and-path-handling, supplychain.cicd.pipeline-review]
     trees: [tree.web-enumeration]
     artifact_tools: [http_probe, web_dir_scan, sitemap_build, vhost_enum, nikto_scan, screenshot_capture, ffuf_fuzz]
   api-security:
@@ -59,7 +59,9 @@ skills:
                   bugbounty.authorization.authorization-testing, bugbounty.input-validation.input-handling-review,
                   bugbounty.business-logic.business-logic-review, web.tokens.jwt-oauth,
                   web.input.injection-verification, web.ssrf.ssrf-verification,
-                  web.logic.race-condition-assessment]
+                  web.logic.race-condition-assessment, ai.llm.llm-application-review,
+                  ai.agentic.agentic-app-review, ai.mcp.mcp-server-review, mobile.app.mobile-app-review,
+                  web3.contract.smart-contract-review]
     trees: [tree.api-testing, tree.authentication, tree.authorization]
     artifact_tools: [jwt_analyze, http_repeat, http_diff, sitemap_build, http_probe]
   active-directory:

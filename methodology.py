@@ -649,7 +649,8 @@ def methodology_list(mode: Optional[str] = None, category: Optional[str] = None,
 
 
 def methodology_show(item_id: str, section: Optional[str] = None, reference: Optional[str] = None,
-                     offset: int = 0, limit: int = 4000, engagement: Optional[str] = None) -> dict:
+                     offset: int = 0, limit: int = 4000, engagement: Optional[str] = None,
+                     allow_quarantined: bool = False, ref_file: Optional[str] = None) -> dict:
     """Level 2: one skill (frontmatter + body or one section). Level 3: one
     reference file of that skill, paginated. Trees: structure + whys."""
     cat, skills, _ = _load_all()
@@ -668,8 +669,10 @@ def methodology_show(item_id: str, section: Optional[str] = None, reference: Opt
     refs = sorted(p.name for p in refs_dir.glob("*.md")) if refs_dir.exists() else []
     import upstream_skills
     import adapt_skills
+    import private_skills
     upstream = upstream_skills.refs_for_host(item_id)
     adapt = adapt_skills.refs_for_host(item_id)
+    private = private_skills.refs_for_host(item_id)
     if reference and reference.startswith(upstream_skills.PREFIX):
         try:
             out = upstream_skills.read(item_id, reference, offset=max(0, int(offset)),
@@ -685,6 +688,15 @@ def methodology_show(item_id: str, section: Optional[str] = None, reference: Opt
         except adapt_skills.AdaptError as e:
             return {"status": "error", "message": str(e), "available": upstream + adapt}
         _meter("reference", len(out["text"]), f"{item_id}/{reference}", engagement)
+        return out
+    if reference and reference.startswith(private_skills.PREFIX):
+        try:
+            out = private_skills.read(item_id, reference, offset=max(0, int(offset)),
+                                      limit=max(1, min(int(limit), MAX_REF_READ)),
+                                      allow_quarantined=bool(allow_quarantined), ref_file=ref_file)
+        except private_skills.PrivateError as e:
+            return {"status": "error", "message": str(e), "available": upstream + adapt + private}
+        _meter("reference", len(out.get("text", "")), f"{item_id}/{reference}", engagement)
         return out
     if reference:
         if reference not in refs:
@@ -713,9 +725,19 @@ def methodology_show(item_id: str, section: Optional[str] = None, reference: Opt
         if hidden:
             shown["_routing_metadata"] = ("evaluated server-side (" + ", ".join(hidden) + "); "
                                           "methodology_route(action='workflow', skill_id=...) for the DAG state")
-    return {"status": "ok", "type": "skill", "id": item_id, "meta": shown,
-            "body": sk["body"], "bytes": sk["bytes"], "references": refs + upstream + adapt,
-            "current_status": (load_status(engagement).get(item_id) or {}).get("status", "not_started")}
+    # Progressive disclosure: the private library can attach many refs to a popular host. Inline a
+    # bounded set and point to the ranked, mode-aware resolver for the rest, so per-host load context
+    # stays bounded regardless of library size. Native/upstream/adapt refs are always shown in full.
+    PRIVATE_REF_CAP = 10
+    out = {"status": "ok", "type": "skill", "id": item_id, "meta": shown,
+           "body": sk["body"], "bytes": sk["bytes"],
+           "references": refs + upstream + adapt + private[:PRIVATE_REF_CAP],
+           "current_status": (load_status(engagement).get(item_id) or {}).get("status", "not_started")}
+    if len(private) > PRIVATE_REF_CAP:
+        out["private_references_truncated"] = {
+            "shown": PRIVATE_REF_CAP, "total": len(private),
+            "discover": "methodology_route(action='resolve', query='<task>') — ranked and mode-aware"}
+    return out
 
 
 def _fill(template: str, t: dict) -> Optional[str]:

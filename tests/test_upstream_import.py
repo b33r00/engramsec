@@ -99,7 +99,9 @@ def test_schema_v2():
     check("methodology validates (errors=0, warnings=0)", v["ok"] and v["errors"] == 0 and v["warnings"] == 0,
           json.dumps({k: x for k, x in v["skills"].items() if x})[:300] if isinstance(v["skills"], dict) else str(v))
     _, skills, problems = M._load_all()
-    check("native skill count unchanged (45)", len(skills) == 45, str(len(skills)))
+    # 45 native skills + 6 EngramSec-authored ADAPT Domain 4 hosts (ai.*, supplychain.*, mobile.*, web3.*);
+    # the IMPORT batch itself still adds none (next check: no third-party file is a methodology skill).
+    check("native skill count (45 + 6 ADAPT Domain 4 hosts = 51)", len(skills) == 51, str(len(skills)))
     check("no third-party file is a methodology skill", not any("third_party" in sk["path"] for sk in skills.values()))
     check("no SKILL.md inside third_party/skills", not list(TP.rglob("SKILL.md")))
     hosts = {h for s in U.entries() for h in s["hosts"]}

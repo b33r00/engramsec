@@ -197,8 +197,51 @@ def build(sources: Path) -> dict:
                               "end_exclusive": s["slice"].get("end_exclusive", True),
                               "slice_sha256": slice_sha}
         lock["skills"][s["id"]] = entry
+    resources = man.get("resources") or []
+    if resources:
+        lock["resources"] = {}
+    for r in resources:
+        lock["resources"][r["id"]] = verify_resource(sources, r, audit, man)
     outputs["ADAPT_LOCK.json"] = (json.dumps(lock, indent=2, sort_keys=True) + "\n").encode()
     return outputs
+
+
+RESOURCE_STATUSES = {"mapped", "adopted", "adapted", "deferred"}
+
+
+def verify_resource(sources: Path, r: dict, audit: dict, man: dict) -> dict:
+    """Hash-verify a non-skill ADAPT resource (schema/template/eval directory) against the audit.
+
+    Nothing is copied: the audit allows the *structure* of these units to be adapted, not their text.
+    The audit's unit hash is sha256 over the concatenated, sorted per-file sha256s; `scope: direct`
+    limits the unit to the directory's own files (the audit's `evals/` unit is its README only)."""
+    rid = r["id"]
+    repo = r["repository"]
+    if repo not in man["repositories"]:
+        raise AdaptError(f"{rid}: unknown repository {repo}")
+    if r.get("status") not in RESOURCE_STATUSES:
+        raise AdaptError(f"{rid}: bad status {r.get('status')!r}")
+    row = audit.get((repo, r["source_path"]))
+    if row is None:
+        raise AdaptError(f"{rid}: not in the import audit")
+    if row["Import classification"] != "ADAPT" or row["Unit type"] != r["unit_type"]:
+        raise AdaptError(f"{rid}: audit says {row['Import classification']}/{row['Unit type']}, "
+                         f"manifest says ADAPT/{r['unit_type']}")
+    base = sources / repo / r["source_path"]
+    if r.get("scope", "recursive") == "direct":
+        files = sorted(p for p in base.iterdir() if p.is_file())
+    else:
+        files = sorted(p for p in base.rglob("*") if p.is_file())
+    shas = {p.relative_to(sources / repo).as_posix(): sha(p.read_bytes()) for p in files}
+    group = sha("".join(sorted(shas.values())).encode())
+    if group != row["SHA-256 (main file)"]:
+        raise AdaptError(f"{rid}: unit sha {group} != audit {row['SHA-256 (main file)']}")
+    if len(files) != int(row["Files"]):
+        raise AdaptError(f"{rid}: {len(files)} files != audit {row['Files']}")
+    if not (ROOT / r["integration"]).is_file():
+        raise AdaptError(f"{rid}: integration target {r['integration']} missing")
+    return {"source_path": r["source_path"], "unit_type": r["unit_type"], "group_sha256": group,
+            "files": shas, "status": r["status"], "integration": r["integration"]}
 
 
 def main() -> int:

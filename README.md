@@ -79,6 +79,16 @@ no second store or authorization engine.
 - `burp_bridge`
 - `platform`
 
+(86 v1 tools + these 5 = 91 MCP tools total.) V2 also grows the **methodology library** without
+adding tools: the existing `methodology_show`/`methodology_route` now serve four reference
+namespaces — `native:`, imported `upstream:`, adapted `adapt:` and an optional local `private:`
+library — all with progressive disclosure. See
+[Skills](#skill-namespaces-and-the-methodology-library-v2). Imported and adapted third-party
+references are pinned and hashed under `third_party/` with full provenance in
+[`references/THIRD_PARTY_PROVENANCE.md`](references/THIRD_PARTY_PROVENANCE.md) and
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md); the `private:` library is local-only and never
+distributed.
+
 **Integration status on the development host.** "Verified" means it was exercised for real; mocks
 and fake binaries are labelled as such.
 
@@ -223,6 +233,57 @@ Ten native Claude Code skills live in `.claude/skills/`:
 loads one. Methodology detail is loaded on demand with `methodology_show(...)`. The
 complete tool reference follows [below](#tools).
 
+### Skill namespaces and the methodology library (V2)
+
+Testing knowledge is served through one resolver (`methodology_route(action='resolve')`) and one
+on-demand loader (`methodology_show(host, reference=…)`), across four namespaces. Everything is
+reference material: it **guides, never executes**, and EngramSec's scope, gates, redaction and
+evidence rules always take precedence.
+
+- **`native:`** — EngramSec-authored methodology: 51 `SKILL.md` files under `methodology/`
+  (21 CTF-only, 10 bug-bounty-only, 20 shared), each ≤ 4 KB, citing OWASP/NIST/RFC sources by
+  identifier and version.
+- **`upstream:`** — 16 upstream skill references imported verbatim apart from marked policy
+  omissions (one candidate, `poc-building`, is deferred and not distributed). MIT; pinned and
+  hashed in `third_party/skills/` (`MANIFEST.yaml`, `IMPORT_LOCK.json`).
+- **`adapt:`** — 30 adapted upstream references plus 15 mapped non-skill resources (three
+  candidates deferred). MIT; pinned and hashed in `third_party/adapt/`
+  (`ADAPT_MANIFEST.yaml`, `ADAPT_LOCK.json`). Each adapted file carries an untrusted-content
+  banner and records its source, commit, hashes and omissions.
+- **`private:`** — an **optional, local-only** library the operator configures on their own
+  machine (see below). Nothing in this namespace is distributed with EngramSec.
+
+Progressive disclosure throughout: the resolver returns compact ranked metadata (never bodies);
+a full `SKILL.md` loads only after you select it; supporting references load only when named; and
+a popular host's inline private-reference list is bounded, pointing to the resolver for the rest.
+Routing is mode-aware — CTF-only and bug-bounty-only content do not cross modes.
+
+### Private skill & wordlist library (local, optional, not distributed)
+
+EngramSec can index methodology and wordlists you already hold locally and serve them through the
+same `private:` resolver and the Wordlist Manager — **read-only, on demand, and entirely outside
+this repository**. This is operator-local configuration; none of it is shipped, committed or
+published.
+
+- **Configuration** lives under your XDG config directory (`~/.config/engramsec/`): a skill-roots
+  file, a wordlist-roots file, and a local-use opt-in registry. Indexes and catalogs are written
+  under your XDG data directory (`~/.local/share/engramsec/`). These files, and the sources they
+  point at, are never tracked by Git.
+- **Indexing is not distribution or validation.** On one reference setup the indexer discovered
+  **148 skills across 7 local repositories**; this is a local count, not a bundled set, and an
+  indexed skill is neither executed nor treated as a verified finding.
+- **Provenance is preserved** per skill: source repository, path, commit, SHA-256, detected
+  licence, and review flags. A source with mixed/unclear licensing is marked `needs_review` and
+  stays **local-only**; its full content loads only under an explicit, recorded **local-use
+  opt-in** (an operator authorisation for local use — **not** a licence or redistribution grant),
+  or a one-off override. Content hashes are verified on every load and refused on drift; loads are
+  confined to configured roots; supporting scripts, hooks and payloads are never executed.
+- **Wordlists** are indexed into the existing Wordlist Manager (no second system). On the same
+  reference setup this covered **42 local wordlist/payload collections**. Credential dictionaries
+  and payload collections are classified restricted and are **never auto-selected**; the manager
+  recommends relevant lists by skill/category and passes **file paths** to tools — it never loads
+  wordlist contents into the model context.
+
 ## Evidence and artifact storage
 
 Everything is stored per engagement under `sessions/<engagement>/`, which is local and
@@ -248,10 +309,23 @@ Run `evidence_verify(full=True)` before calling anything verified, and keep an
 ```
 
 Every suite runs against throwaway session stores and local labs on 127.0.0.1. The runner
-fails if anything under the real `sessions/` changes. v1.0.1 result: **1,522 passed,
-0 failed, 6 skipped** (v1.0.0: 1,334). The skips are 5 integration checks for scanners that were not
-installed (feroxbuster, dirsearch, katana, gowitness, gau) and 1 opt-in live Claude Code
-check. Status and history are in [references/PROJECT_STATUS.md](references/PROJECT_STATUS.md).
+fails if anything under the real `sessions/` changes.
+
+Current `v2-dev` result (unreleased): **2,979 passed, 0 failed, 11 skipped**. The suite mixes:
+- **unit** tests of individual modules;
+- **integration** tests of the resolver, namespaces, Wordlist Manager and importer locks
+  (the private-library suites use synthetic fixtures and are hermetic — they do not read the
+  operator's real local index);
+- **localhost-only E2E** tests that run real `ffuf` against a 127.0.0.1 fixture.
+
+No test contacts an external target or a live production integration (Burp bridge and the
+HackerOne/Bugcrowd importers are exercised with mock transports only). The 11 skips are optional
+checks for tools/environment not present on the development host: real system wordlist roots and
+SecLists (not installed/downloaded), real ProjectDiscovery/`ffuf`/`subfinder` binaries
+(fake-binary tests only where absent), the Montoya extension (no JDK / no local Burp jar), and a
+127.0.0.2 loopback-dependent proxy/screenshot check. Nothing is hidden: the runner prints each
+skip with its reason. Status and history are in
+[references/PROJECT_STATUS.md](references/PROJECT_STATUS.md).
 
 ## Security limitations
 
@@ -270,8 +344,15 @@ check. Status and history are in [references/PROJECT_STATUS.md](references/PROJE
   enumeration use `ssh_authenticated_enum` ([references/SSH_INTEGRATION.md](references/SSH_INTEGRATION.md)).
 - **Findings are candidates until you verify them.** Scanner hits are leads, not
   vulnerabilities.
-- **Not included in v1.0.0:** Burp Suite integration, an expanded wordlist manager and
-  further bug-bounty platform API integrations.
+- **V2 integration status (unreleased).** The Wordlist Manager, the skill-reference namespaces
+  and the Burp Montoya extension exist on `v2-dev` but carry real limits: the Burp REST bridge and
+  the HackerOne/Bugcrowd importers are mock-transport only (imports are inactive candidates that
+  never authorize), and the Montoya extension compiles and round-trips in tests but has not yet
+  been loaded into a running Burp. None of these were tested against a live production service.
+  (For reference, v1.0.0 shipped without any Burp integration, the expanded wordlist manager, or
+  bug-bounty platform importers.)
+- **Not a V3 reasoning engine.** EngramSec guides; Claude Code reasons. There is no autonomous
+  reasoning loop or dynamic "hypothesis engine" in this codebase — those are not implemented here.
 - **Authorized use only.** You are responsible for holding permission for every target.
 
 ## Repository layout
@@ -719,7 +800,13 @@ The state it reads:
 Scripts: `scripts/methodology/*.py`.
 
 **Contents:**
-- 25 skills: 15 CTF (initial recon, network services, web, AD read-only, Linux/Windows host enumeration, privilege-configuration enumeration) and 10 bug-bounty (scope, assets, web mapping, configuration, API Top 10, authentication, authorization, business logic, input handling, reporting).
+- 51 native methodology skills (21 CTF-only, 10 bug-bounty-only, 20 shared) covering initial recon,
+  network services, web, AD read-only, Linux/Windows host enumeration, privilege-configuration
+  enumeration, scope/assets, web mapping, configuration, API Top 10, authentication, authorization,
+  business logic, input handling, tokens/JWT, SSRF, race conditions, client-side, and the newer
+  LLM/agentic/MCP, mobile, CI-CD supply-chain and smart-contract hosts. Alongside these,
+  `methodology_show`/`methodology_route` serve the `upstream:`, `adapt:` and optional local
+  `private:` reference namespaces described under [Skills](#skill-namespaces-and-the-methodology-library-v2).
 - 9 decision trees: initial recon, network services, web enumeration, authentication, authorization, API, AD, vulnerability verification, finding documentation.
 
 **Sources and licensing:**

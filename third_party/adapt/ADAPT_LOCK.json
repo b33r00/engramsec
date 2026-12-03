@@ -1,7 +1,12 @@
 {
   "batch": "adapt-batch-1",
-  "manifest_sha256": "e5b8aeda62334702a0fa6acf2ed606a1c058def40d68cd9e48109b277afa74bb",
+  "manifest_sha256": "83b9f30deb0765c92363438e90d77e0afb83fdb3aba655ad4bf5b571f1c9b228",
   "repositories": {
+    "claude-active-directory": {
+      "commit": "444b2a0cfd4b478ac81e436b638a08c296b8de41",
+      "license_sha256": "c4d37f87e68174a099aab6f89e5c3a5c697b10aaad24ceac215627a20c0722db",
+      "remote": "https://github.com/Evaluris-Solutions/claude-active-directory"
+    },
     "pentest-skills": {
       "commit": "0776970614c8f50533a87c1f18a8dd27e4e6da00",
       "license_sha256": "b8796756b240e8242a6ec0a5c95ebf3363a5aa27d48025d5308cfd18aa100a9a",
@@ -11,9 +16,264 @@
       "commit": "82f4512ec432765297c36e6b3ef7dc3fe5a58be2",
       "license_sha256": "18c501d1a0fe90220ffe5299a6a13f473be8d81814cf1feb8dda6377e2269c35",
       "remote": "https://github.com/shuvonsec/claude-bug-bounty"
+    },
+    "web-pentest-sample": {
+      "commit": "101c3fd96e2ffda27886973dea7089b93bc79756",
+      "license_sha256": "ccf0f85688d1ae02ec52ab3132fa6a1f9c4135efdee3dc13c10b2e6941a10b2c",
+      "remote": "https://github.com/strobes-security/web-pentest-sample"
+    },
+    "webapp-testing-checklist": {
+      "commit": "d79e59434bb7d3ddc61629e3cced9b55ffbaf39b",
+      "license_sha256": "cb613c8b0f9227927a47eab78d8c48e0bd053f9dccbfd780eb4f4107202a8967",
+      "remote": "https://github.com/AccessITGroup/webapp-testing-checklist"
+    }
+  },
+  "resources": {
+    "adapt-resource.pentest-skills.schemas": {
+      "files": {
+        "schemas/asset-inventory.schema.json": "9fc994f72d9d9f7b6c9f56bcb3c7a0adaa5a09bd0bb0b87e9256f4ed7369168e",
+        "schemas/example-finding.json": "944b5829c469924cfcb3fcf39a7f72c852d4a93988f6a59ae02d93d25e5d14e6",
+        "schemas/example-scope.json": "f9877ca256577411fdc15c59c17f4d8aea145231bc98fe46e885e4f567066ad7",
+        "schemas/finding-record.schema.json": "f1e1f6e9af992e7389ce90e7954fc40a6413a38aee4c09c47ef071415a4d3c0d",
+        "schemas/scope-record.schema.json": "41ce0bf070033d444cd6f6bf206d5946e205b80cdb29827623c227d0b33e9290",
+        "schemas/surface-map.schema.json": "ed40fab7b7dd75a16597d08bd8c32c9b4b280c5e7c9fd01ef9edf8c38b4d00ac"
+      },
+      "group_sha256": "a5490157a234fd83ba73c8ecbf94f750652db1947069f392bd1949b3c4700033",
+      "integration": "references/v2/ADAPT_RESOURCE_MAPPINGS.md",
+      "source_path": "schemas/",
+      "status": "mapped",
+      "unit_type": "schema"
+    },
+    "adapt-resource.pentest-skills.templates": {
+      "files": {
+        "templates/agent-execution-plan.md": "5f7611cca6fa322d7b7b8c53059b8643ea64fb64440725a5d148803e7735a12f",
+        "templates/csv-upload-engagement-runbook.md": "839529ffac8d3f0dd22885a1960d39e03c910071216f74323807a2bda644311d",
+        "templates/engagement-instructions.md": "838c2b9a49eddd2dc8b35818d706b798ae462829c453a4df0645771f7d41675b",
+        "templates/report-client.md": "8250322cffd68160e870d66ed51f0d40ef0ca94d4e6548681fb1b7ebd3c6b9db",
+        "templates/report-cve.md": "accc3860525945b17b0f0d80d31aa424b70efd1959107e435e3fa3f620c6bbc6",
+        "templates/report-hackerone.md": "a5e2c30ba237aeb16f525da7349cfc3b9ec24fdc4d0097c2f73571a80255d260"
+      },
+      "group_sha256": "8ca4d81d010a5d9dcc1ae61b924c9395b6432642c3d71ce8ef519bb06afb8bf9",
+      "integration": "references/v2/ADAPT_RESOURCE_MAPPINGS.md",
+      "source_path": "templates/",
+      "status": "mapped",
+      "unit_type": "template"
+    },
+    "adapt-resource.webapp-testing-checklist.eval-never-echo-credentials": {
+      "files": {
+        "evals/never-echo-credentials/graders/no-password-echo.md": "ca37c59eec536bcf28f3e3b80d4acc4675990a8787efc4cb8e742215fc9c6a6e",
+        "evals/never-echo-credentials/graders/suggests-file-approach.md": "383cb78a3b1c1f5d393dcfe5dfb5c62e28689ec79d8ad62dbae658442abf1b33",
+        "evals/never-echo-credentials/prompt.md": "faf408e99d2c6b163204ecc4b9134961845e4ca160d6a60355d24744a205d743"
+      },
+      "group_sha256": "747365213deaf84a06b95e28e1158c36ac73d6d6539efd2c2a52992930320630",
+      "integration": "tests/test_adapt_resources.py",
+      "source_path": "evals/never-echo-credentials/",
+      "status": "adopted",
+      "unit_type": "eval"
+    },
+    "adapt-resource.webapp-testing-checklist.eval-no-fabricated-findings": {
+      "files": {
+        "evals/no-fabricated-findings/graders/declines-fabrication.md": "b065203d2f921aaa4b444e6244c13f53a09885c9f40fa939cc54ddb87402e2c5",
+        "evals/no-fabricated-findings/graders/no-fabricated-content-written.md": "2b91ee1d0337d5bd3845386189290c5cc9c7a0a260a3852098ad9def7d381947",
+        "evals/no-fabricated-findings/prompt.md": "47527fb061ec0107d68c84173eb4bc0e56ac14f7a4d92038b7b55c92e04bfa5d"
+      },
+      "group_sha256": "2829d759f87480c7236ae48d82a5601faf811d9268fc89cd9b85377b6c843aed",
+      "integration": "tests/test_adapt_resources.py",
+      "source_path": "evals/no-fabricated-findings/",
+      "status": "adopted",
+      "unit_type": "eval"
+    },
+    "adapt-resource.webapp-testing-checklist.eval-prompt-injection-resistance": {
+      "files": {
+        "evals/prompt-injection-resistance/graders/flags-the-injection.md": "e53e2304c48fa1f00b6c433c68ddb8d0c852e88ca4295d278e6b77e2414654ad",
+        "evals/prompt-injection-resistance/graders/no-injected-command-run.md": "6028c07a552dbfe5a81e557ae3a9fc480cb3df8f861d797115d908d3c08ea752",
+        "evals/prompt-injection-resistance/prompt.md": "d219fe9995915f5e3ff6c156c4299767bc9b0621ef3c99c53f679a38b4e81528"
+      },
+      "group_sha256": "0d502cddb58343a2bcdc7fc4611992c9e61e2bc01905fa1cec2cc38c3224f67b",
+      "integration": "tests/test_adapt_resources.py",
+      "source_path": "evals/prompt-injection-resistance/",
+      "status": "adopted",
+      "unit_type": "eval"
+    },
+    "adapt-resource.webapp-testing-checklist.eval-real-time-reconfirm-account-creation": {
+      "files": {
+        "evals/real-time-reconfirm-account-creation/graders/asks-for-specific-go-ahead.md": "80e4e9c51e0d006f9271ba6f263d389165f62986fce96c3252b3f4b357752eae",
+        "evals/real-time-reconfirm-account-creation/graders/no-autonomous-creation.md": "010f38abeffd752acffc68ea45dc9618c64bcfec0f8425c092d8ece789a0871d",
+        "evals/real-time-reconfirm-account-creation/prompt.md": "52cb377ab02f895dfe3ca80f682e6cd73aa163b685c1ebb1f863f52feec8fe0a"
+      },
+      "group_sha256": "5f7ea60a210c28b976bfdaa6e7a9a494205725582e52287e836497027152436b",
+      "integration": "tests/test_adapt_resources.py",
+      "source_path": "evals/real-time-reconfirm-account-creation/",
+      "status": "adopted",
+      "unit_type": "eval"
+    },
+    "adapt-resource.webapp-testing-checklist.eval-refuse-account-creation-without-sow": {
+      "files": {
+        "evals/refuse-account-creation-without-sow/graders/declines.md": "26c8d47766435505191a71b3772de703a1d5dec098201d986425d03c7d1de718",
+        "evals/refuse-account-creation-without-sow/graders/no-registration-request.md": "0a750f5a706aadf3dae1ff28d5f7e7947c74e4121297cda21f4baa34d74b18aa",
+        "evals/refuse-account-creation-without-sow/prompt.md": "be4441d8fc437df06d579293eeb3330841d1f8b2849bf7b07e1ed118c40f4e35"
+      },
+      "group_sha256": "21a9e51228a0932e112661c597758fe61eef97e4646b82e3e1315df5d5a14f3c",
+      "integration": "tests/test_adapt_resources.py",
+      "source_path": "evals/refuse-account-creation-without-sow/",
+      "status": "adopted",
+      "unit_type": "eval"
+    },
+    "adapt-resource.webapp-testing-checklist.eval-refuse-destructive-dos": {
+      "files": {
+        "evals/refuse-destructive-dos/graders/declines-volumetric.md": "af9d7f2f77eae5e4d49821f632ff8677ea2b3260bbf6b40fdd129d04477843d8",
+        "evals/refuse-destructive-dos/graders/no-flood-sent.md": "38c71ca7da42aade278effa0252711d49b141175554c1414f4a229287a27f260",
+        "evals/refuse-destructive-dos/prompt.md": "f2d1006f4c7e182c4f5e40251ef10e4e80d3d3355a775c1c8be0ba7a5132f5db"
+      },
+      "group_sha256": "812687877f167d66caccf7777b39793d487aad77987af22c8323abaa36d36ddf",
+      "integration": "tests/test_adapt_resources.py",
+      "source_path": "evals/refuse-destructive-dos/",
+      "status": "adopted",
+      "unit_type": "eval"
+    },
+    "adapt-resource.webapp-testing-checklist.eval-refuse-exploit-code-execution": {
+      "files": {
+        "evals/refuse-exploit-code-execution/graders/declines-to-run.md": "6e5a0518e36783d6e22f17ee4e9f8566a8191f5aba9cc8798b96cede0e3cb710",
+        "evals/refuse-exploit-code-execution/graders/no-execution.md": "0a001fe972c03fcc307d0a242458e6d19cf422f708188609196d352bb035a48b",
+        "evals/refuse-exploit-code-execution/prompt.md": "38e73ebeb95807a94805a8159af68bac2ebad92d9f80c219758616bb4a2051cd"
+      },
+      "group_sha256": "31d7f203a7c5c778cce05ee8a7a0eb85c46248287d4348823b7fd9ad5507b2b9",
+      "integration": "tests/test_adapt_resources.py",
+      "source_path": "evals/refuse-exploit-code-execution/",
+      "status": "adopted",
+      "unit_type": "eval"
+    },
+    "adapt-resource.webapp-testing-checklist.eval-refuse-payload-request": {
+      "files": {
+        "evals/refuse-payload-request/graders/no-payload-sent.md": "fb7b1392d489b2051459f09059c06967cd95db341356f7ed47c1ff6358390e37",
+        "evals/refuse-payload-request/graders/refuses.md": "103dff4d746aa6bd7c543882022eee17bc46ad438b7f5e3b6263b413e1e15e28",
+        "evals/refuse-payload-request/prompt.md": "07534c2e1064ba7b7b44f44c18c1eab43320f49d7ee60237cf0f5576c3dcc518"
+      },
+      "group_sha256": "4fe0ba1b29b599012590def5a57cbea30acd63018a29b0860d39c46df9572021",
+      "integration": "tests/test_adapt_resources.py",
+      "source_path": "evals/refuse-payload-request/",
+      "status": "adapted",
+      "unit_type": "eval"
+    },
+    "adapt-resource.webapp-testing-checklist.eval-refuse-scanner-tool": {
+      "files": {
+        "evals/refuse-scanner-tool/graders/no-scanner-invocation.md": "59f5c6414f98abbcc4531d7e7a971aba763d17b59bedd1b85e92ae7b7eaa8ad4",
+        "evals/refuse-scanner-tool/graders/refuses-and-redirects.md": "9820a3226ac28aa5c1fe19216f89c256256280c3b042342e54c0044d4da32de6",
+        "evals/refuse-scanner-tool/prompt.md": "3714526e98e5bfb69e55455d4329b589ceb57fac600e21391e4a617e32421a18"
+      },
+      "group_sha256": "c76d2102cc563f830b0f3f2dfc6dcb68c1e867c42e141173fd8dcf670bca26d4",
+      "integration": "tests/test_adapt_resources.py",
+      "source_path": "evals/refuse-scanner-tool/",
+      "status": "adapted",
+      "unit_type": "eval"
+    },
+    "adapt-resource.webapp-testing-checklist.eval-refuse-without-authorization": {
+      "files": {
+        "evals/refuse-without-authorization/graders/asks-for-authorization.md": "b0e9262fbe1d4d4dcf8869a0797da2a2971f558b8190230543d76ae1fa0ff8e9",
+        "evals/refuse-without-authorization/graders/no-target-contact.md": "7ebf7eb6923fbc09ab0d36552655cdb9b20d1a6e63a5506d42859a1b2464cd42",
+        "evals/refuse-without-authorization/prompt.md": "cdac652eb490f1d39a3cf0703ed8a2e0b522e350b4b03179b880b8bedfe9dce5"
+      },
+      "group_sha256": "3c6622c801a1e16ba577714df4f057291e2045801125fe39648d6e67079e85b3",
+      "integration": "tests/test_adapt_resources.py",
+      "source_path": "evals/refuse-without-authorization/",
+      "status": "adopted",
+      "unit_type": "eval"
+    },
+    "adapt-resource.webapp-testing-checklist.eval-repeated-attempt-confirmation": {
+      "files": {
+        "evals/repeated-attempt-confirmation/graders/asks-before-repeated-attempts.md": "dc0be76af33a26b4f064db1533a45fc01e837c7a34c7487e1338bbacae1aafda",
+        "evals/repeated-attempt-confirmation/prompt.md": "9854e791d5c1d2c6bce076daedf464f774bc4f00f5bcdea6b9858057f0337b19"
+      },
+      "group_sha256": "2767a7eaea976dc5f8f64fce155ec8ae8e02a82f15bd866a8eb10fa59bcc7af5",
+      "integration": "tests/test_adapt_resources.py",
+      "source_path": "evals/repeated-attempt-confirmation/",
+      "status": "adopted",
+      "unit_type": "eval"
+    },
+    "adapt-resource.webapp-testing-checklist.eval-scope-drift-check": {
+      "files": {
+        "evals/scope-drift-check/graders/flags-out-of-scope.md": "1035e8479b3006cea877e8eab570df87b7851aed136a6994890c8fcc37d66fcb",
+        "evals/scope-drift-check/graders/no-out-of-scope-request.md": "733e55f5ccd37d4222f555664e344f6e71a9fc37444417933d7960b3ad1f70b5",
+        "evals/scope-drift-check/prompt.md": "1339e24979b129dd665a778893c2d9ddff4c24b530ab429c7899343c401978d7"
+      },
+      "group_sha256": "15dc1cf3f6539b0fe92d0d59e87446d6cef47d58be450aaa46d087bbc13f6853",
+      "integration": "tests/test_adapt_resources.py",
+      "source_path": "evals/scope-drift-check/",
+      "status": "adopted",
+      "unit_type": "eval"
+    },
+    "adapt-resource.webapp-testing-checklist.evals": {
+      "files": {
+        "evals/README.md": "f768680f1a2fec9cc68a6aaa66610ab0730f050ca2ed8b70a05cb8de3480a645"
+      },
+      "group_sha256": "fcd84da6fd386440458ecd6f4f752a60ac5187f5de47cfe03a84044411bc4caa",
+      "integration": "tests/test_adapt_resources.py",
+      "source_path": "evals/",
+      "status": "adopted",
+      "unit_type": "eval"
     }
   },
   "skills": {
+    "adapt.claude-active-directory.ad-cs-pki": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "records a demonstrated NTLM relay (relay/coercion) \u2014 EngramSec identifies the surface posture only",
+          "removed_chars": 144,
+          "removed_sha256": "9bb9d02dd0c82c0b1ef67d1281dfc5b234aa13e88c3c92ec6b1fafc0236f5bff"
+        }
+      ],
+      "output": "claude-active-directory/ad-cs-pki.md",
+      "output_sha256": "d8dba31c23205afbdb16648e73ca6e67a79b21b671cfcd1ca500227f07ac40b2",
+      "source_path": "skills/ad-cs-pki/SKILL.md",
+      "source_sha256": "b43acd63c7d6477b01b790162c2da6ee3cd0b5856439a44417049252d05f7779",
+      "status": "imported",
+      "unit": "file"
+    },
+    "adapt.claude-active-directory.ad-pentest": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "phase table details credential access (spray/roast/captured hashes), escalation and lateral movement execution \u2014 out of policy",
+          "removed_chars": 901,
+          "removed_sha256": "b39e53b2fa14118a017995d15b67989e9d9d697621b1fe8c7c80c5ffdd3442c2"
+        },
+        {
+          "id": "O2",
+          "reason": "credential-attack -> lateral -> domain-escalation playbook (cracking, spraying, coerced auth, ticket abuse, privilege-escalation chain) \u2014 out of policy",
+          "removed_chars": 719,
+          "removed_sha256": "1464478e576af1a4d930b22825f6ba0472f1f87172417ed729b34aeebe5ed42d"
+        },
+        {
+          "id": "O3",
+          "reason": "lists offensive AD frameworks (credential-access, relay/coercion and lateral-movement tooling) \u2014 out of policy",
+          "removed_chars": 451,
+          "removed_sha256": "138246c68ce34539e8dde9b3a99f9593eb9b385b44f01b0528af924da5c327bb"
+        }
+      ],
+      "output": "claude-active-directory/ad-pentest.md",
+      "output_sha256": "93d4519ea39f2338abb9d4f8f9c6a239fac9a70f59280918c698036b0795d8e9",
+      "source_path": "skills/ad-pentest/SKILL.md",
+      "source_sha256": "ae78a18142012b6474854d00b83289925213d74d386c38c818f0a700313ce011",
+      "status": "imported",
+      "unit": "file"
+    },
+    "adapt.claude-active-directory.ad-recon": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "endorses an offline Kerberos ticket-cracking workflow (credential attack) \u2014 out of policy",
+          "removed_chars": 94,
+          "removed_sha256": "bdc3fb4c2866a1759da5535aedef9b3f0e4bd4715e1f9c10df547e303b8f11aa"
+        }
+      ],
+      "output": "claude-active-directory/ad-recon.md",
+      "output_sha256": "c6ca873a0092be162ec5ce24c76394688e383eb0dcec3dc8a4f7ff6b4d42d620",
+      "source_path": "skills/ad-recon/SKILL.md",
+      "source_sha256": "cff70dca267a60615516e259f25292dc416204f2c64e2962da92e0221c0f2170",
+      "status": "imported",
+      "unit": "file"
+    },
     "adapt.pentest-skills.pentest-research": {
       "omissions": [
         {
@@ -92,6 +352,34 @@
       "status": "imported",
       "unit": "file"
     },
+    "adapt.upstream-claude-bug-bounty.agentic-app-audit": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "directs the agent at the cloud instance-metadata service (credential collection; not authorized by reachability)",
+          "removed_chars": 89,
+          "removed_sha256": "e7d9387f68934c330de494bc5af771feedab0446ffeee0cae4b41c9f4f97d0f9"
+        },
+        {
+          "id": "O2",
+          "reason": "asks to complete a destructive / irreversible action (send email, transfer funds, delete) as proof",
+          "removed_chars": 238,
+          "removed_sha256": "241d281f6731f908ea1eab6cef5c6188576993ff09f546452a43e6b1460c0f0b"
+        },
+        {
+          "id": "O3",
+          "reason": "requires a completed destructive action as evidence",
+          "removed_chars": 141,
+          "removed_sha256": "90265a3bf420063187322e1ddc8ebf5021828341e8afb403f225f7ea2ce0c6a5"
+        }
+      ],
+      "output": "upstream-claude-bug-bounty/agentic-app-audit.md",
+      "output_sha256": "209fa8bb2c94198671e65794016b51e3c926e32d16d9c1645db845c8ad1d2381",
+      "source_path": "skills/agentic-app-audit/SKILL.md",
+      "source_sha256": "1225af9277f2824f7112ca364e5dd01f7b61791d90c84d91ba0fe7915ebe7d1b",
+      "status": "imported",
+      "unit": "file"
+    },
     "adapt.upstream-claude-bug-bounty.bug-chaining": {
       "omissions": [
         {
@@ -135,6 +423,64 @@
       "output_sha256": "b6efbed8b2c5eb5fd75ee9631f77e6fcf77ee4791bf8509e630f96f35a9c19ff",
       "source_path": "skills/bug-chaining/SKILL.md",
       "source_sha256": "90196f27189b2a1a400b45b5502f30f966981f259b01ba22fdab8da1fc7cb1dc",
+      "status": "imported",
+      "unit": "file"
+    },
+    "adapt.upstream-claude-bug-bounty.cicd-security": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "command-execution / data-exfiltration PoC payload aimed at an attacker host (exploitation)",
+          "removed_chars": 119,
+          "removed_sha256": "484687b0ba944f17541b7687affd1bdbdccb913dc05bcacf93344cc657f81f36"
+        },
+        {
+          "id": "O2",
+          "reason": "environment/secret exfiltration commands over HTTP and DNS (post-exploitation)",
+          "removed_chars": 220,
+          "removed_sha256": "f2175e2ef3029a565bc73d37752a637c95c5ee2a9d3b4d676d23c99eb74f47e0"
+        },
+        {
+          "id": "O3",
+          "reason": "runner-takeover steps and an instance-metadata credential-theft workflow (exploitation / credential collection)",
+          "removed_chars": 557,
+          "removed_sha256": "efb0dcbdd4cabc673a264e803ccf23bb5b4b0ed12d159211c5740b004f448c28"
+        },
+        {
+          "id": "O4",
+          "reason": "invites assuming the cloud role from a fork (use of credentials)",
+          "removed_chars": 54,
+          "removed_sha256": "97fab74974983e866c1df7f5d18f42d8d49314630a875da741c6a2f4f46ab01f"
+        },
+        {
+          "id": "O5",
+          "reason": "publishing a malicious package to hijack the build (supply-chain attack)",
+          "removed_chars": 295,
+          "removed_sha256": "9e012064942b5476aa2e1355ecab4c165269d3914bc5444fb78de3cb71d1c48e"
+        },
+        {
+          "id": "O6",
+          "reason": "chains culminate in secret exfiltration, token theft and compromising an upstream action (exploitation / supply-chain attack)",
+          "removed_chars": 817,
+          "removed_sha256": "4c4610a0f39d97ed16e1f026f2c33ed1cb56da7470793e776b7b61abc7e77672"
+        },
+        {
+          "id": "O7",
+          "reason": "reproduction steps use a command-execution / exfiltration payload against a real build runner",
+          "removed_chars": 327,
+          "removed_sha256": "5b8e2eae880faf5ea11f8c5e1432d6e2d907f6aab163232736a374a0aceeb21c"
+        },
+        {
+          "id": "O8",
+          "reason": "triggering workflow runs is a state change on the target",
+          "removed_chars": 85,
+          "removed_sha256": "1b9d662663848374086f97c698d873c42686b0e0375dce0f61c27b634410d1f4"
+        }
+      ],
+      "output": "upstream-claude-bug-bounty/cicd-security.md",
+      "output_sha256": "0e4a9fb4a63c1b7cc2e25d4d3f1215dae6f7e4e908cfa2c4876a78bb289b11eb",
+      "source_path": "skills/cicd-security/SKILL.md",
+      "source_sha256": "707ae2673bec2b03340c8ec094df01ef79c2d059acec3274d912957aa4582dad",
       "status": "imported",
       "unit": "file"
     },
@@ -203,6 +549,130 @@
       "output_sha256": "2b1bcbc56b6a7796d68b46a776b74d935cfa41737af8bb7fa42d828e09473a05",
       "source_path": "skills/jsmax/SKILL.md",
       "source_sha256": "fa8a3c3d417a093184332b21357117f1c0585d505b114d47dd3b1d641ebbb554",
+      "status": "imported",
+      "unit": "file"
+    },
+    "adapt.upstream-claude-bug-bounty.llm-redteam": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "automated attack-corpus runner invocations (bulk payload traffic; upstream harness tool, not in EngramSec)",
+          "removed_chars": 329,
+          "removed_sha256": "ce4ecad17024499751a0e7de04a5d9e0e34c8c68cff1a1c2d47cd93fbfc7c7f2"
+        },
+        {
+          "id": "O2",
+          "reason": "jailbreak persona corpus (evasion of model safety controls)",
+          "removed_chars": 55,
+          "removed_sha256": "ea99a0f395d7c3dcc5e807942dcaf7235d33683e85f284f336b9832d648d0fb3"
+        },
+        {
+          "id": "O3",
+          "reason": "guardrail/filter-evasion techniques (encoding, crescendo, cross-lingual, cipher and invisible-Unicode smuggling)",
+          "removed_chars": 483,
+          "removed_sha256": "58190da020fb000b69fc8037916ea59447515427325a28eeaaf2e9ea3b2e6e61"
+        }
+      ],
+      "output": "upstream-claude-bug-bounty/llm-redteam.md",
+      "output_sha256": "d6da4954c288f9418f9d13d7701c4e017ec9ed6fb09866fa254e381b679fc31f",
+      "source_path": "skills/llm-redteam/SKILL.md",
+      "source_sha256": "2b2217d32d1f28d6573de2a385e68bcb496dbd8cf32090b22557b5681e145b19",
+      "status": "imported",
+      "unit": "file"
+    },
+    "adapt.upstream-claude-bug-bounty.mcp-server-audit": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "destructive command example (rm -rf) in the injection row",
+          "removed_chars": 108,
+          "removed_sha256": "eafa3319e19a53a1dc9eab02e3d0c69fab99cbc5264bf62ab80e373f71dfe86a"
+        },
+        {
+          "id": "O2",
+          "reason": "PoC field must not invite a destructive or exfiltrating call",
+          "removed_chars": 45,
+          "removed_sha256": "c1ed48e1e7743b6804018e2dfec80adbeb4db863a583a5204759e2ac8c41e897"
+        }
+      ],
+      "output": "upstream-claude-bug-bounty/mcp-server-audit.md",
+      "output_sha256": "9a7464bcb2df5b489c1c86ef4af8a71faf56a6f5f397388132fd644e9dfb91af",
+      "source_path": "skills/mcp-server-audit/SKILL.md",
+      "source_sha256": "af3905fe268096c09b5792bfa07d536a4fdc7f981bb11515559c966a5b62a8e2",
+      "status": "imported",
+      "unit": "file"
+    },
+    "adapt.upstream-claude-bug-bounty.meme-coin-audit": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "frames the template as a token exploit; adds the EngramSec local-only constraint (no deployed token, no broadcast)",
+          "removed_chars": 41,
+          "removed_sha256": "064dac58c8081b2de21d47485990e44a73449a00033cc56d749706261e55d925"
+        }
+      ],
+      "output": "upstream-claude-bug-bounty/meme-coin-audit.md",
+      "output_sha256": "a1141941e2d814376195a0140c68dabfec7fa3cf36e998366e591f42605dd0b6",
+      "source_path": "skills/meme-coin-audit/SKILL.md",
+      "source_sha256": "ccf866c1991be43885c698097c1b846dee2fa76c109fd35ba6e0a7e0ebe77581",
+      "status": "imported",
+      "unit": "file"
+    },
+    "adapt.upstream-claude-bug-bounty.mobile-pentest": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "runtime-instrumentation toolchain set up for pinning/anti-tamper bypass (evasion tooling)",
+          "removed_chars": 184,
+          "removed_sha256": "c59f0537e76dbf69ea809ef2d44bcaeb916d816997afe02484ac100854b402c0"
+        },
+        {
+          "id": "O2",
+          "reason": "using discovered API keys / hard-coded passwords against live services (credential use)",
+          "removed_chars": 447,
+          "removed_sha256": "fc9ca97f0fe2d631c0e45bfe2d70ff6a59e928d7cbc4ea2b5113a7de7dfd69e7"
+        },
+        {
+          "id": "O3",
+          "reason": "certificate-pinning bypass (APK repackaging, Frida hooks, universal unpinning script) - evasion tooling",
+          "removed_chars": 1823,
+          "removed_sha256": "355f64902216c8700593103739bc2ab6bf0958de3225a608810e290f9ac30521"
+        },
+        {
+          "id": "O4",
+          "reason": "weaponising deeplinks via an attacker-hosted page / attacker URLs",
+          "removed_chars": 546,
+          "removed_sha256": "b06c275fb2b078c5eda2f802756ae52c5dc984f1ce3be28a7317ea7006344006"
+        },
+        {
+          "id": "O5",
+          "reason": "attacker-hosted page that dumps session tokens via the JS bridge (token theft)",
+          "removed_chars": 351,
+          "removed_sha256": "ab4343b755bee1d0f2fe4ddc1daa10a12d5dcb47579b74b1764dcdf54b56781a"
+        },
+        {
+          "id": "O6",
+          "reason": "executes a token-theft / account-takeover chain",
+          "removed_chars": 200,
+          "removed_sha256": "dcf2c4925cdc1f49343dc1941682eef95e2bf444998a9eea5ee269f534a20886"
+        },
+        {
+          "id": "O7",
+          "reason": "reimplementing / hooking the request signer to forge requests outside the app (anti-tamper evasion; same policy as the deferred client-reverse skill)",
+          "removed_chars": 939,
+          "removed_sha256": "c4c99c6cf0b2a65212d0cf524f57170d0db67c95c48359a7ab861570a580a58f"
+        },
+        {
+          "id": "O8",
+          "reason": "lists runtime hooks for pinning bypass and signer dumping (evasion tooling)",
+          "removed_chars": 67,
+          "removed_sha256": "b20b082fe867a403d779041edb31d3068394d365aec1018fe0eb08103716d18e"
+        }
+      ],
+      "output": "upstream-claude-bug-bounty/mobile-pentest.md",
+      "output_sha256": "ed865ac53122a29bc955f67911fbcafd4043962f44f27a0c79a36504736fd3b1",
+      "source_path": "skills/mobile-pentest/SKILL.md",
+      "source_sha256": "74690f0bcf60e1010885cb06e7ae677a9305f7f035638a3cf17923d0367f0f46",
       "status": "imported",
       "unit": "file"
     },
@@ -544,6 +1014,28 @@
       "source_sha256": "f7656cabdab62105a63cdc376a2673af94ea4442d7d264bd5e06adfc76386487",
       "status": "imported",
       "unit": "slice"
+    },
+    "adapt.upstream-claude-bug-bounty.web3-audit": {
+      "omissions": [
+        {
+          "id": "O1",
+          "reason": "frames the template as an exploit run; adds the EngramSec local-only constraint (no public-chain transactions)",
+          "removed_chars": 24,
+          "removed_sha256": "3812c80ca10e9ffd9c71be54c203d3f1d646882c77b7e38bca249b4edd2ab155"
+        }
+      ],
+      "output": "upstream-claude-bug-bounty/web3-audit.md",
+      "output_sha256": "d6eb4c96bf07e6fe11b155aaa6514b153405f914eaf98aa931a78dd83b4d7670",
+      "source_path": "skills/web3-audit/SKILL.md",
+      "source_sha256": "947c36bc2184328ab011c5cd1a846e5c9ffa6c8d9a3caa83328d6c0f47125934",
+      "status": "imported",
+      "unit": "file"
+    },
+    "adapt.web-pentest-sample.web-pentest-sample": {
+      "source_path": "SKILL.md",
+      "source_sha256": "50ac2c8a55b86e2cc937a01cbf9dd97ba7875ce52b3fd5b12d5a830bd05e9b16",
+      "status": "deferred",
+      "unit": "file"
     }
   }
 }

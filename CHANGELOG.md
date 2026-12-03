@@ -101,6 +101,21 @@ Details: `references/v2/V2_HARDENING_REPORT.md`.
   and loading the Burp extension.
 - Decision record: `references/v2/V2_RELEASE_READINESS.md`.
 
+#### Stabilization before commit (2026-12-02)
+- **Fix: `web_dir_scan` could silently lose ffuf results.** With concurrent worker threads, ffuf 2.1.0 sometimes
+  omits a result from its `-o` JSON file, while its per-result stdout stream stays complete. This was reproduced
+  in isolation: 8 of 80 runs at `-t 50` lost one result; 0 of 80 at `-t 1`; the request was always served and
+  ffuf logged no error. It was the cause of the intermittent `test_p6_web` "found /admin, /backup.zip,
+  /config.php.bak, /.git/HEAD" failure, and in real scans it could drop discoveries. ffuf now also runs with
+  `-json`, and `_parse_scan_output` merges the stdout records with the file, deduplicated by URL. The raw `-o` file
+  is still stored unchanged as evidence; normalized results carry the full set. A deterministic parser check was
+  added to `tests/test_p6_web.py`; no assertion was relaxed.
+- **Licence correction:** OWASP Smart Contract Top 10 is CC BY-NC-SA 4.0 (its `LICENSE.md`), not CC BY-SA. The
+  catalog `source_registry` and the `web3.contract.smart-contract-review` attribution were corrected. The host cites
+  it by title and link only. `THIRD_PARTY_NOTICES.md` now lists the four OWASP standards and the MCP spec cited
+  by the V2 domain hosts, and states that the CC BY-SA label on OWASP-citing native files is a project choice
+  for its own wording.
+
 #### Skill integration batch 1 (2026-12-02)
 - Five existing skills deepened (2.0.0 → 2.1.0), each with one on-demand `references/*.md`. No new skills and
   no MCP tool changes:
@@ -111,6 +126,65 @@ Details: `references/v2/V2_HARDENING_REPORT.md`.
   - `web.ssrf.ssrf-verification`: out-of-band-only confirmation, Collaborator as an unrecorded operator option.
 - `references/v2/BURP_MCP_INTEGRATION.md`: official Burp MCP server tools, the scope and evidence boundary, the
   capability mapping, and coexistence with the EngramSec extension.
+
+#### Upstream skill ADAPT batch — Domain 4: CI/CD, MCP, agentic, LLM, mobile, Web3, token + resources (2026-12-02)
+- Same `adapt:` namespace, importer and lock; IMPORT batch and Domains 1–3 byte-identical (importer rewrote none of
+  their outputs). **7 references imported, 1 skill deferred, 15 non-skill resources hash-pinned and mapped/adopted.**
+- **6 new EngramSec-authored native hosts** (schema v2, modes ctf + bugbounty, each ≤ 4 KB, references on demand):
+  `ai.llm.llm-application-review`, `ai.agentic.agentic-app-review`, `ai.mcp.mcp-server-review`,
+  `supplychain.cicd.pipeline-review`, `mobile.app.mobile-app-review`, `web3.contract.smart-contract-review`.
+  OWASP-citing hosts declare `CC-BY-SA-4.0` (project convention for its own wording; no OWASP text reproduced),
+  the MCP host `LicenseRef-pentest-mcp-original`;
+  registered in `methodology/native_skills.yaml` (LLM/agentic/MCP/mobile/Web3 under `api-security`, CI/CD under
+  `web-enumeration`). The skill schema's id pattern gains the `ai|mobile|web3|supplychain` prefixes (additive); the catalog source
+  registry gains OWASP LLM Top 10, MCP spec, OWASP CI/CD Top 10, OWASP MASVS and OWASP Smart Contract Top 10.
+- References (`claude-bug-bounty`@82f4512, MIT): `cicd-security`, `mcp-server-audit`, `agentic-app-audit`,
+  `llm-redteam`, `mobile-pentest` (Android-focused), `web3-audit`, `meme-coin-audit`.
+- **Policy omissions** (26, marked + hashed): CI/CD exfil/command payloads, runner takeover + metadata credential
+  theft, malicious package publishing, role assumption, exfil chains, workflow-run triggering; MCP `rm -rf` example
+  and PoC wording; agentic metadata-fetch example and completed-destructive-action proofs; LLM corpus-runner rows,
+  jailbreak persona corpus, guardrail/filter-evasion techniques; mobile pinning-bypass tooling and hooks, use of
+  discovered keys/passwords, attacker-hosted deeplink and JS-bridge token theft, signer hooking/reimplementation;
+  Web3/token PoC templates reframed to local fork/fixture only.
+- **Mode separation:** new manifest keys `modes`, `mode_notes` (per-mode procedure differences, surfaced by
+  `resolve` as `mode_note` and by `methodology_show` as `mode_notes`) and `capabilities` (validated against
+  `capabilities.yaml`); the resolver honours per-entry `modes`. New unsupported gate `gate.onchain_transaction`;
+  new policy intents: on-chain broadcast/drain, secret exfiltration, SSL-pinning/root-detection bypass (not
+  offered), flood/stress-test (destructive).
+- **Resources:** `ADAPT_MANIFEST.yaml` `resources:` + `ADAPT_LOCK.json` `resources` (audit unit hash + per-file
+  hashes, nothing copied): `pentest-skills` `schemas/` and `templates/` mapped
+  (`references/v2/ADAPT_RESOURCE_MAPPINGS.md`); `webapp-testing-checklist` `evals/` README + 12 cases re-expressed as
+  deterministic guardrail tests (`tests/test_adapt_resources.py`, added to `tests/run_all.py`).
+- **Deferred:** `web-pentest-sample` (audit: concept only, already adopted natively; text drives rejected scripts).
+- Tests: `tests/test_adapt_import.py` adds `test_domain4` (routing in both modes, per-mode notes, negative triggers,
+  prohibited-intent flags, chains, on-demand loading) and Domain 4 removed-text assertions; the native-skill count
+  assertions in `test_adapt_import.py` and `test_upstream_import.py` move from 45 to 51 (the 6 new hosts).
+- Docs: `references/v2/ADAPT_SKILL_IMPORT.md`, `SKILL_COVERAGE_MATRIX.md`, `ADAPT_RESOURCE_MAPPINGS.md`,
+  `THIRD_PARTY_NOTICES.md`, `references/THIRD_PARTY_PROVENANCE.md`.
+
+#### Upstream skill ADAPT batch — Domain 3: Active Directory (2026-12-02)
+- Same `adapt:` namespace and deterministic importer; IMPORT batch + Domain 1/2 untouched. **3 references, 0 deferred.**
+- All from `claude-active-directory`@`444b2a0` (MIT, Evaluris Solutions Group), attached to the **native ctf-mode
+  AD hosts** (distinct from the four batch-1 `upstream:` AD skills — no duplication):
+  - `ad-recon` → `ctf.active-directory.ad-read-only-enumeration`: DNS/DC SRV, forest/trust posture, LDAP channel
+    posture, the LDAP filter cookbook (SPN / pre-auth / unconstrained-constrained-RBCD delegation / gMSA /
+    group-membership *candidate identification*), SMB signing, BloodHound collection choice;
+  - `ad-pentest` → `ad.engagement.ad-methodology`: ROE-first engagement workflow, critical rules, skill map,
+    hybrid-identity note, reporting standards;
+  - `ad-cs-pki` → `ad.adcs.pki-assessment`: enterprise-CA inventory, template permissions, the ESC1–ESC11
+    conceptual matrix, per-ESC evidence bundle (redacted), redaction hygiene, reporting.
+- **Policy omissions** (marked + hashed): `ad-recon`'s Kerberoast "TGS + offline crack" line → candidate
+  identification; `ad-pentest`'s credential-access/escalation/lateral phase cells (reframed to read-only
+  identification), its A→B→C crack/spray/coerce/ticket-abuse escalation playbook, and its offensive tooling
+  table (NetExec/CrackMapExec/Impacket/Rubeus/ntlmrelayx/mitm6); `ad-cs-pki`'s ESC8 "relay prerequisites you
+  demonstrated" evidence line → relay-surface posture identification only. No credential theft, spraying,
+  cracking, coercion/relay, lateral movement, post-exploitation, ticket abuse or domain-takeover automation is
+  imported or enabled; prohibited AD intents (dcsync/spray/relay) are flagged against `policy_gates.yaml` and
+  never routed to an executor.
+- AD hosts are ctf-mode, so AD references resolve in ctf mode and are excluded in bugbounty mode (verified).
+- Tests: `tests/test_adapt_import.py` → 347 checks (adds `test_ad_domain`: 11 ctf routing scenarios, mode gating,
+  prohibited-intent flags, chaining, on-demand loading). The policy BANNED set now also covers AD offensive tools.
+- Docs: `references/v2/ADAPT_SKILL_IMPORT.md`, `references/v2/SKILL_COVERAGE_MATRIX.md`.
 
 #### Upstream skill ADAPT batch — Domain 2: authentication, API, authorization, client-side (2026-12-02)
 - Continues the `adapt:` namespace and the deterministic slice-aware importer (no second system; the IMPORT

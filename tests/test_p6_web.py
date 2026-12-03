@@ -130,6 +130,17 @@ def test_parsers_units():
     check("JS: template literal endpoint", any("${userId}" in j for j in js))
     check("JS: absolute URL", "https://cdn.offscope.invalid/lib.js" in js)
     check("JS: MIME/date noise excluded", "text/html" not in js and "MM/DD/YYYY" not in js, str(js))
+    # ffuf 2.1.0 can drop a result from its -o JSON file under concurrency; the per-result -json
+    # stdout stream must be merged in (deduplicated by URL), never replace the file
+    d = Path(tempfile.mkdtemp(prefix="p6ffuf-"))
+    rec = lambda u, s, n: {"url": "http://h/" + u, "status": s, "length": n, "words": 1, "lines": 1,  # noqa: E731
+                           "content-type": "text/plain", "redirectlocation": ""}
+    (d / "o.json").write_text(json.dumps({"results": [rec("a", 200, 3), rec("b", 200, 4)]}))
+    stdout = "\n".join(json.dumps(r) for r in (rec("b", 200, 4), rec("c", 200, 5))) + "\nnot json\n"
+    rows = web._parse_scan_output("ffuf", d / "o.json", stdout, "http://h/")
+    check("ffuf: rows missing from the -o file are recovered from -json stdout, no duplicates",
+          sorted(r["url"] for r in rows) == ["http://h/a", "http://h/b", "http://h/c"], str(rows))
+    shutil.rmtree(d, ignore_errors=True)
 
 
 # ---------------------------------------------------------------- directory discovery

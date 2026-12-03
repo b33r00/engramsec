@@ -154,8 +154,11 @@ def _build_scan_cmd(tool: str, url: str, wl: str, mode: str, extensions: str, ou
         if mode == "dir" else ""
     base = url if url.endswith("/") else url + "/"
     if tool == "ffuf":
+        # -json: one JSON record per result on stdout. ffuf 2.1.0's -o JSON file can lose a
+        # result when worker threads report concurrently (unsynchronised result list); the
+        # stdout stream is written per result and is merged in by _parse_scan_output.
         cmd = ["ffuf", "-u", base + "FUZZ", "-w", wl, "-ic", "-of", "json", "-o", outfile,
-               "-noninteractive", "-s", "-timeout", str(req_timeout),
+               "-noninteractive", "-s", "-json", "-timeout", str(req_timeout),
                *webcore.rate_flags("ffuf", threads, rate)]
         if exts:
             cmd += ["-e", ",".join("." + e for e in exts.split(","))]
@@ -222,7 +225,17 @@ def _parse_scan_output(tool: str, outfile: Path, stdout: str, url: str) -> list[
             data = json.loads(text) if text.strip() else {"results": []}
         except ValueError:
             data = {"results": []}
-        for r in data.get("results", []):
+        records = list(data.get("results", []))
+        seen = {r.get("url") for r in records}
+        for ln in (stdout or "").splitlines():  # per-result -json stream: recovers rows the file lost
+            try:
+                r = json.loads(ln)
+            except ValueError:
+                continue
+            if isinstance(r, dict) and r.get("url") and r["url"] not in seen:
+                seen.add(r["url"])
+                records.append(r)
+        for r in records:
             rows.append({"url": r.get("url"), "status": r.get("status"), "length": r.get("length"),
                          "words": r.get("words"), "lines": r.get("lines"),
                          "content_type": r.get("content-type") or None,
