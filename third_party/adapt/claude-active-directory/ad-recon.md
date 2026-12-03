@@ -19,13 +19,13 @@ description: Use when performing or planning authorized Active Directory reconna
 
 ## External references
 
-- [docs/ad-glossary.md](../../docs/ad-glossary.md) · [docs/ad-resources.md](../../docs/ad-resources.md)
+- [docs/ad-glossary.md](../../docs/ad-glossary.md) · [docs/ad-resources.md](../../docs/ad-resources.md)  
 - `tools/ad_recon.sh` — baseline folder layout; `recon/<domain>/notes/ldap-goals.txt`
 
 ## Usage examples
 
-1. **First week internal** — Analyst runs LDAP cookbook rows for SPN and `DONT_REQUIRE_PREAUTH`, records PSO vs default policy, and chooses BloodHound `DCOnly` because red team ROE demands lower noise.
-2. **Multi-domain ROE** — Trust partners are listed from DNS/LDAP; SID filtering is documented as awareness before any cross-domain session is attempted.
+1. **First week internal** — Analyst runs LDAP cookbook rows for SPN and `DONT_REQUIRE_PREAUTH`, records PSO vs default policy, and chooses BloodHound `DCOnly` because red team ROE demands lower noise.  
+2. **Multi-domain ROE** — Trust partners are listed from DNS/LDAP; SID filtering is documented as awareness before any cross-domain session is attempted.  
 3. **Collector blocked** — EDR blocks SharpHound; operator falls back to manual LDAP goals, notes the gap for the customer, and suggests customer-run collection.
 
 ## Troubleshooting

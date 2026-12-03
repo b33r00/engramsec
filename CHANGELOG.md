@@ -3,10 +3,48 @@
 All notable changes to EngramSec are documented here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased] — EngramSec V2 (branch `v2-dev`)
+## [2.0.0] — unreleased
 
-Development milestone; not released, not tagged. Details: `references/v2/ENGRAMSEC_V2.md`;
-compatibility: `references/v2/COMPATIBILITY_MATRIX.md`; open items: `references/v2/V2_GAP_REPORT.md`.
+First official V2 release. The release date is set when the `v2.0.0` tag is created. V2 is a
+substantial, **additive** evolution of the V1 core: all 86 v1 tools keep their names and
+parameters (86 + 5 new = 91), every active operation still goes through `Config.scope_check` and
+`tools/runner.py`, and there is no second store or authorization engine. Details:
+`references/v2/ENGRAMSEC_V2.md`; compatibility: `references/v2/COMPATIBILITY_MATRIX.md`; open
+items: `references/v2/V2_GAP_REPORT.md`.
+
+**Release summary.**
+- **Methodology library grows to 51 native schema-v2 skills** across new domains (LLM/agentic/MCP,
+  mobile, CI/CD supply-chain, smart-contract) alongside the existing web/API/AD/network/CTF packs,
+  served through one resolver with progressive disclosure.
+- **Four reference namespaces** behind `methodology_show`/`methodology_route`: `native:`,
+  imported `upstream:` (16, verbatim-with-omissions), adapted `adapt:` (30 + 15 mapped resources),
+  and an **optional local-only `private:`** library the operator configures on their own machine
+  (not distributed, not tracked by Git). Routing is mode-aware (CTF vs bug-bounty do not cross).
+- **Wordlist Intelligence Manager**, adapter contract, read-only platform importers, and a Burp
+  Montoya extension (see the per-area entries below).
+- **Scope, evidence integrity, secret redaction and the read-only posture are unchanged** and
+  enforced in both modes.
+- **Token efficiency:** metadata-first routing, on-demand skill bodies, references loaded only when
+  named, bounded per-host private reference lists, wordlist **paths** (never contents) to tools,
+  and compact evidence summaries. Byte figures are measured; token figures remain labelled
+  estimates (~4 bytes/token) — no authoritative model-token counts are claimed.
+
+**Verified vs. not-yet-live-tested** (do not read the latter as production-tested):
+- **Verified for real:** 51 native skills validate; `upstream:`/`adapt:` importer `--check` locks
+  match on every hash; `ffuf` runs against a 127.0.0.1 fixture through `web_dir_scan`/`ffuf_fuzz`/
+  `adapter_run`; the private resolver + Wordlist Manager end-to-end on localhost; the Wordlist
+  Manager against a real local wordlist tree. Full suite: **2,979 passed, 0 failed, 11 skipped**.
+- **Mock / fake-binary only (not live-tested):** the Burp REST bridge (mock transport); the
+  HackerOne/Bugcrowd importers (mock transport — imports are inactive candidates that never
+  authorize); ProjectDiscovery tools dnsx/naabu/httpx/katana/nuclei/interactsh (fake-binary tests
+  where the real binary is absent).
+- **Compiles + round-trips in tests, not yet loaded in a running Burp:** the Montoya extension.
+
+Licensing/provenance questions recorded in `references/THIRD_PARTY_PROVENANCE.md` (PolyForm Shield
+interaction with CC-BY-SA/MIT components; the OWASP Smart Contract Top 10 CC-BY-NC-SA citation)
+remain **open for human review** and are not resolved by this release.
+
+The detailed, dated development log for this release follows.
 
 ### Added
 - **Wordlist Intelligence Manager** (`wordlist_manager.py`):

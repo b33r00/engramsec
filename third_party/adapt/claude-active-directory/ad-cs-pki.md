@@ -17,13 +17,13 @@ description: Use when triaging or reporting authorized Active Directory Certific
 
 ## External references
 
-- [docs/ad-resources.md](../../docs/ad-resources.md) — Certified Pre-Owned lineage, Certipy wiki, Microsoft PKI hardening
+- [docs/ad-resources.md](../../docs/ad-resources.md) — Certified Pre-Owned lineage, Certipy wiki, Microsoft PKI hardening  
 - [finding-validation](../finding-validation/SKILL.md) — false positives when enrollment is blocked
 
 ## Usage examples
 
-1. **First CA pass** — Operator runs `certipy find` (or equivalent), archives **redacted** output, fills ESC row in evidence bundle for any template flagged enrollable.
-2. **ESC10 discussion** — Assessor samples `StrongCertificateBindingEnforcement` / `CertificateMappingMethods` on two DCs, documents values only for in-scope hosts.
+1. **First CA pass** — Operator runs `certipy find` (or equivalent), archives **redacted** output, fills ESC row in evidence bundle for any template flagged enrollable.  
+2. **ESC10 discussion** — Assessor samples `StrongCertificateBindingEnforcement` / `CertificateMappingMethods` on two DCs, documents values only for in-scope hosts.  
 3. **Web enrollment** — Burp MCP is used only where HTTP scope exists; screenshots redact session cookies.
 
 ## Troubleshooting

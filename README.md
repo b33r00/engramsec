@@ -1,6 +1,6 @@
 # EngramSec
 
-**Version 1.0.1** (latest release) · **V2: in development, unreleased** ([status](#v2-development-status-unreleased)) · [Changelog](CHANGELOG.md) · License: [PolyForm Shield 1.0.0](LICENSE) (source-available)
+**Version 2.0.0** · [Changelog](CHANGELOG.md) · License: [PolyForm Shield 1.0.0](LICENSE) (source-available) · Historical releases: [v1.0.0](releases/v1.0.0/README.md)
 
 EngramSec is a local-first, Claude Code-native penetration-testing platform built on the
 Model Context Protocol (MCP). It is meant for **authorized** work only: CTF labs and
@@ -60,11 +60,10 @@ The same core functions are exposed three ways: as MCP tools, as the `ctf-recon`
 (`cli.py`) and as standalone scripts (`scripts/`). The repository layout is shown under
 [Repository layout](#repository-layout).
 
-## V2 development status (unreleased)
+## V2 architecture and integration status
 
-The `v2-dev` branch carries V2 work that is **not released**. Version 1.0.1 is the latest
-release. Everything below is additive: the 86 v1 tools keep their names and parameters. The
-details are in [`references/v2/`](references/v2/):
+V2.0.0 builds on the V1 core; everything is additive, so the 86 v1 tools keep their names and
+parameters (86 + 5 new = 91). The details are in [`references/v2/`](references/v2/):
 - `ENGRAMSEC_V2.md`;
 - `COMPATIBILITY_MATRIX.md`;
 - `V2_GAP_REPORT.md`;
@@ -311,7 +310,7 @@ Run `evidence_verify(full=True)` before calling anything verified, and keep an
 Every suite runs against throwaway session stores and local labs on 127.0.0.1. The runner
 fails if anything under the real `sessions/` changes.
 
-Current `v2-dev` result (unreleased): **2,979 passed, 0 failed, 11 skipped**. The suite mixes:
+V2.0.0 result: **2,979 passed, 0 failed, 11 skipped**. The suite mixes:
 - **unit** tests of individual modules;
 - **integration** tests of the resolver, namespaces, Wordlist Manager and importer locks
   (the private-library suites use synthetic fixtures and are hermetic — they do not read the
@@ -344,8 +343,8 @@ skip with its reason. Status and history are in
   enumeration use `ssh_authenticated_enum` ([references/SSH_INTEGRATION.md](references/SSH_INTEGRATION.md)).
 - **Findings are candidates until you verify them.** Scanner hits are leads, not
   vulnerabilities.
-- **V2 integration status (unreleased).** The Wordlist Manager, the skill-reference namespaces
-  and the Burp Montoya extension exist on `v2-dev` but carry real limits: the Burp REST bridge and
+- **V2 integration status.** The Wordlist Manager, the skill-reference namespaces and the Burp
+  Montoya extension are part of V2.0.0 but carry real limits: the Burp REST bridge and
   the HackerOne/Bugcrowd importers are mock-transport only (imports are inactive candidates that
   never authorize), and the Montoya extension compiles and round-trips in tests but has not yet
   been loaded into a running Burp. None of these were tested against a live production service.
